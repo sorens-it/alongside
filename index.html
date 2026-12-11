@@ -1,12 +1,28 @@
 <!DOCTYPE html>
 <!-- ═══════════════════════════════════════════════════════════════════
-     ALONGSIDE v0.16  ·  an ORO project
+     ALONGSIDE v0.25.1  ·  One Represents One
      ───────────────────────────────────────────────────────────────────
      Built by Soren Petersen (founder) with Claude (build partner).
 
      WHAT THIS IS
      One file. One whole app. No internet needed, no installs, nothing
      to sign up for. Open it in any browser and it runs.
+
+     NEW IN v0.25.1 (bug fixes)
+     · TIMER TAB: Start can't be tapped again while a timer runs, so
+       it no longer restarts mid-session or leaves the keep-awake
+       stuck on. (Every timer now lets go of its old keep-awake hold
+       before taking a new one.)
+     · LIST PULLS respect the middle-energy cap: you can pick up to
+       three. Anything you didn't pick stays on the List.
+     · PAUSE IN OVERTIME: time spent "pulled away" while the clock
+       is in the red no longer gets added to the overtime count.
+       Adding time while paused in overtime now works too.
+     · RUN SUMMARY tells the truth: List items say they're back on
+       the List; unfinished typed tasks get a one-tap "Put the
+       unfinished ones on my List" button; skipped routine steps
+       just say skipped.
+     · "One Represents One" replaces "an ORO project" in the footer.
 
      NEW IN v0.25 (bug fixes + real-use tuning)
      · DATA-LOSS FIX: pulling List items into a run no longer
@@ -194,7 +210,7 @@
 
      THE MAP OF THIS FILE
      1. THE SKIN  (CSS)  — colors, type, tabs, rings, rows
-     2. THE BONES (HTML) — Now · Routines · Timer · Wins · You
+     2. THE BONES (HTML) — Now · List · Routines · Timer · Wins · You
      3. THE MUSCLE (JS)  — settings & profile, memory, chimes,
                            the voice, the timer engine, runs &
                            breaks & routines, wins, mic input
@@ -330,6 +346,8 @@ button.primary{
   color:#221a08; text-align:center;
 }
 button.primary:active{ background:var(--oro-deep); }
+button:disabled{ opacity:.55; cursor:default; }
+button:disabled:active{ transform:none; }
 
 button.quiet{
   background:transparent; color:var(--faded);
@@ -867,6 +885,7 @@ footer{
 
     <ul class="wins" id="sum-list"></ul>
     <p class="build-note" id="sum-parked"></p>
+    <button id="sum-tolist" style="display:none;" onclick="leftoversToList()">＋ Put the unfinished ones on my List</button>
 
     <button class="primary" onclick="backToStart()">Back to start</button>
     <button onclick="finishToRest()">I'm good — rest mode</button>
@@ -1156,7 +1175,7 @@ footer{
     <span class="t-ico">⚙️</span><span class="t-lab">You</span></button>
 </nav>
 
-<footer>Alongside v0.25 · an ORO project</footer>
+<footer>Alongside v0.25.1 · One Represents One</footer>
 
 <script>
 /* ════════════════════════════════════════════════
@@ -1691,6 +1710,7 @@ function createTimer(ui){
   let overtime = false;          /* currently in overtime */
   let overStartAt = 0;           /* when zero was crossed */
   let lastOverNudge = 0;         /* minutes-mark of last overtime re-nudge */
+  let overPausedMs = 0;          /* overtime already on the clock when paused */
 
   function paintRange(){
     ui.range.innerHTML = "<strong>" + clockTime(startedAt) + "</strong> → <strong>"
@@ -1805,6 +1825,10 @@ function createTimer(ui){
 
   return {
     start(minutes, finishCallback, beQuiet, overtimeOK){
+      /* starting over a live timer? let go of its keep-awake hold
+         first, so the shared count never drifts upward */
+      stopTicking();
+      if(running && !paused){ awake.release(); }
       totalMs = minutes * 60 * 1000;
       startedAt = new Date();
       endAt = Date.now() + totalMs;
@@ -1828,11 +1852,14 @@ function createTimer(ui){
       if(!running || paused) return;
       paused = true; stopTicking();
       leftMs = Math.max(0, endAt - Date.now());
+      if(overtime){ overPausedMs = Date.now() - overStartAt; }
       awake.release();          /* stepped away — let the screen rest */
     },
     resume(){
       if(!running || !paused) return;
       paused = false; endAt = Date.now() + leftMs;
+      /* overtime picks up where it stopped — time away doesn't count */
+      if(overtime){ overStartAt = Date.now() - overPausedMs; }
       lastDrawAt = Date.now();
       awake.acquire();
       paintRange();
@@ -1851,13 +1878,19 @@ function createTimer(ui){
         overtime = false; overStartAt = 0; lastOverNudge = 0;
         ui.face.classList.remove("overtime");
         totalMs = add;
-        endAt = now + add;
+        overPausedMs = 0;
         nudges = buildNudges(totalMs);
         fired = new Set();
         lastTick = null;
+        if(paused){
+          leftMs = add;            /* resume() turns this into a fresh end */
+          paintFace(leftMs);
+        }else{
+          endAt = now + add;
+        }
         ui.note.textContent = "+" + fmtClock(add);
         paintRange();
-        draw();
+        if(!paused){ draw(); }
         return;
       }
 
@@ -2289,13 +2322,39 @@ function showSummary(){
     list.appendChild(li);
   });
 
-  document.getElementById("sum-parked").textContent =
-    parked.length
-      ? "Parked for later: " + parked.map(t => t.label).join(", ") + ". They'll keep."
-      : "";
+  /* say where each unfinished task actually went */
+  const backOnList = parked.filter(t => t.fromList);
+  const loose = parked.filter(t => !t.fromList);
+  const lines = [];
+  if(backOnList.length){
+    lines.push("Back on your List: " + backOnList.map(t => t.label).join(", ") + ". They'll keep.");
+  }
+  summaryLeftovers = [];
+  if(loose.length){
+    if(session.mode === "routine"){
+      lines.push("Skipped: " + loose.map(t => t.label).join(", ") + ".");
+    }else{
+      lines.push("Not done yet: " + loose.map(t => t.label).join(", ") + ".");
+      summaryLeftovers = loose.map(t => t.label);
+    }
+  }
+  document.getElementById("sum-parked").textContent = lines.join(" ");
+  document.getElementById("sum-tolist").style.display =
+    summaryLeftovers.length ? "block" : "none";
 
   session = null;
   goTo("screen-summary");
+}
+
+/* unfinished typed tasks from a run → onto the List, one tap */
+let summaryLeftovers = [];
+function leftoversToList(){
+  summaryLeftovers.forEach(label => returnTaskToList(label));
+  const n = summaryLeftovers.length;
+  summaryLeftovers = [];
+  document.getElementById("sum-tolist").style.display = "none";
+  document.getElementById("sum-parked").textContent =
+    (n === 1 ? "It's" : "They're") + " on your List now. They'll keep.";
 }
 
 function backToStart(){
@@ -2981,7 +3040,15 @@ function renderPullList(){
     if(on){ pick.classList.add("selected"); }
     pick.onclick = () => {
       if(pullSelected.has(item.id)){ pullSelected.delete(item.id); }
-      else{ pullSelected.add(item.id); }
+      else{
+        const cap = SETTINGS.runShape[pullMode].cap;
+        if(pullSelected.size >= cap){
+          document.getElementById("pull-sub").textContent =
+            "Three is the lid at this energy. Unpick one to swap.";
+          return;
+        }
+        pullSelected.add(item.id);
+      }
       renderPullList();
     };
 
@@ -2997,7 +3064,8 @@ function renderPullList(){
 
 function confirmPull(){
   const mode = pullMode;
-  const picked = loadList().filter(it => pullSelected.has(it.id));
+  const cap = SETTINGS.runShape[mode].cap;
+  const picked = loadList().filter(it => pullSelected.has(it.id)).slice(0, cap);
 
   /* DON'T remove from the List yet — only when the run actually starts
      (see startRun). Backing out before Start must lose nothing. Tag each
@@ -3090,6 +3158,7 @@ let soloWorkStart = null;   // wall-clock when the work timer began
 
 function soloStart(){
   if(soloPhase === "rest") return;   /* already resting; use Skip/Reset */
+  if(soloTimer.isRunning()) return;  /* already running — don't restart it */
   soloWorkStart = Date.now();
   soloTimer.start(soloMinutes, () => {
     /* time's up — but don't auto-rest. Enter overtime (red count-up)
@@ -3100,6 +3169,7 @@ function soloStart(){
     document.getElementById("solo-wrap").style.display = "block";
   }, false, true);
   document.getElementById("solo-start").textContent = "Running…";
+  document.getElementById("solo-start").disabled = true;
   document.getElementById("solo-wrap").style.display = "none";
   soloButtons(true);
 }
@@ -3112,6 +3182,7 @@ function wrapSoloWork(){
   logSoloWin();
   if(SETTINGS.timerRestOn){ beginSoloRest(); }
   else{
+    document.getElementById("solo-start").disabled = false;
     document.getElementById("solo-start").textContent = "Done. Start another?";
     soloButtons(false);
   }
@@ -3146,6 +3217,7 @@ function endSoloRest(label){
   document.getElementById("solo-face").classList.remove("resting");
   document.getElementById("solo-skiprest").style.display = "none";
   document.getElementById("solo-start").textContent = label || "Start another?";
+  document.getElementById("solo-start").disabled = false;
   soloButtons(false);
 }
 
@@ -3170,6 +3242,7 @@ function soloReset(){
   document.getElementById("solo-wrap").style.display = "none";
   document.getElementById("solo-start").style.display = "block";
   document.getElementById("solo-start").textContent = "Start";
+  document.getElementById("solo-start").disabled = false;
   document.getElementById("solo-pause").textContent = "Pause";
   soloButtons(false);
 }
