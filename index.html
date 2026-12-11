@@ -1,12 +1,32 @@
 <!DOCTYPE html>
 <!-- ═══════════════════════════════════════════════════════════════════
-     ALONGSIDE v0.25.1  ·  One Represents One
+     ALONGSIDE v0.26  ·  One Represents One
      ───────────────────────────────────────────────────────────────────
      Built by Soren Petersen (founder) with Claude (build partner).
 
      WHAT THIS IS
      One file. One whole app. No internet needed, no installs, nothing
      to sign up for. Open it in any browser and it runs.
+
+     NEW IN v0.26 — STUCK? LET ALONGSIDE PICK
+     · When every choice feels wrong, hand the choosing over. A new
+       🎲 button on the Now screen (and on the low-energy and
+       one-thing screens) opens the picker. It picks from your List,
+       from everyday basics (shower, eat a meal, get dressed, dishes,
+       laundry, brush teeth, tidy up), or both. One swap, then the
+       pick stands.
+     · STEP BY STEP: the basics come broken into small steps, shown
+       one at a time on the focus screen with Next step / Back.
+     · MAKE IT SMALLER: every basic has a smaller version (a rinse-
+       only shower, a snack plate, comfy clothes) that still counts.
+       Wins log it as "(smaller version)".
+     · IF IT'S HARD BECAUSE…: a folded-away list of what usually gets
+       in the way, each with a fix (wet food on your hands, itchy
+       tags, cold after the shower, laundry left in the washer).
+     · Picked List items leave the List when you tap Done, same as
+       a run. Stop or swap and they stay put.
+     · 🔧 The basics live in SETTINGS.pickBasics; the steps live in
+       PICK_GUIDES.
 
      NEW IN v0.25.1 (bug fixes)
      · TIMER TAB: Start can't be tapped again while a timer runs, so
@@ -613,6 +633,30 @@ input::placeholder{ color:var(--faded); }
 .channel-row .chips{ margin:0; }
 .channel-row .chips button{ min-height:38px; padding:.3rem .75rem; font-size:.85rem; }
 
+/* ── 1i½. Stuck? Let Alongside pick ───────────── */
+.pick-step{
+  background:var(--adobe); border:1px solid var(--edge);
+  border-left:3px solid var(--oro); border-radius:14px;
+  padding:.9rem 1rem; margin-bottom:.9rem;
+  font-size:1.15rem; font-weight:600; line-height:1.4;
+}
+.pick-step .pick-sn{
+  display:block; font-size:.72rem; letter-spacing:.18em;
+  text-transform:uppercase; color:var(--oro); font-weight:700;
+  margin-bottom:.3rem;
+}
+.pick-step.easy{ border-left-color:var(--sage); }
+.pick-step.easy .pick-sn{ color:var(--sage); }
+details.pick-snags{
+  margin:.2rem 0 1.2rem; border-top:1px solid var(--edge); padding-top:.3rem;
+}
+details.pick-snags summary{
+  cursor:pointer; font-weight:650; color:var(--faded);
+  min-height:48px; display:flex; align-items:center;
+}
+details.pick-snags dl{ margin:0 0 .4rem; }
+details.pick-snags dt{ font-weight:650; margin-top:.75rem; }
+details.pick-snags dd{ color:var(--faded); margin:.15rem 0 0; font-size:.95rem; }
 /* ── 1j. Wins ─────────────────────────────────── */
 ul.wins{ list-style:none; margin:1rem 0 1.6rem; }
 ul.wins li{
@@ -712,6 +756,7 @@ footer{
     <button id="energy-low" onclick="chooseEnergy('low')">🪫 &nbsp;<span class="energy-label">I'm running low</span></button>
     <button id="energy-mid" onclick="chooseEnergy('mid')">🌗 &nbsp;<span class="energy-label">Somewhere in the middle</span></button>
     <button id="energy-high" onclick="chooseEnergy('high')">⚡ &nbsp;<span class="energy-label">I've got some charge</span></button>
+    <button class="quiet" onclick="openPick()">🎲 &nbsp;Stuck? Let Alongside pick</button>
   </section>
 
   <!-- SCREEN 2 · GROUND (low) -->
@@ -720,6 +765,7 @@ footer{
     <div class="affirmations" id="affirmation-lines"></div>
     <div class="ground-actions">
       <button class="primary" onclick="goTo('screen-task')">Give me one tiny step</button>
+      <button onclick="openPick()">🎲 &nbsp;Let Alongside pick it for me</button>
       <button onclick="restIsTheTask()">Today, rest is the task</button>
       <button class="quiet" onclick="goTo('screen-welcome')">← Back</button>
     </div>
@@ -777,7 +823,43 @@ footer{
     <div class="chips" id="durations"></div>
 
     <button class="primary" onclick="lockItIn()">Lock it in</button>
+    <button class="quiet" onclick="openPick()">🎲 &nbsp;Can't choose? Let Alongside pick</button>
     <button class="quiet" onclick="goTo('screen-welcome')">← Back</button>
+  </section>
+
+  <!-- SCREEN 5.5 · STUCK? LET ALONGSIDE PICK -->
+  <section class="screen" id="screen-pick">
+    <p class="eyebrow">Stuck? Let Alongside pick</p>
+
+    <div id="pick-idle">
+      <h1>You don't have to choose.</h1>
+      <p class="sub">Alongside picks one thing. You get one swap, then the pick stands,
+        and you only owe it a few minutes. Hating the pick is normal. Doing it badly
+        still counts.</p>
+
+      <div id="pick-pool-wrap">
+        <p class="chip-label">Pick from</p>
+        <div class="chips" id="pick-pool"></div>
+      </div>
+
+      <p class="chip-label">Put a window around it?</p>
+      <div class="chips" id="pick-durations"></div>
+
+      <button class="primary" onclick="pickOne()">Pick one for me</button>
+      <button class="quiet" onclick="goTo('screen-welcome')">← Back</button>
+    </div>
+
+    <div id="pick-shown" style="display:none;">
+      <p class="sub" style="margin-bottom:.2rem;">Alongside picked:</p>
+      <h1 id="pick-task"></h1>
+      <div class="pick-step" id="ps-step"><span class="pick-sn" id="ps-label"></span><span id="ps-text"></span></div>
+      <button class="quiet" id="ps-easy" onclick="togglePickEasy()">Make it smaller</button>
+      <button class="primary" id="ps-start" onclick="startPicked()">Start</button>
+      <button id="ps-swap" onclick="swapPick()">Swap (1 left)</button>
+      <p class="build-note" id="ps-note"></p>
+      <details class="pick-snags" id="ps-snags"></details>
+      <button class="quiet" onclick="openPick()">← Back</button>
+    </div>
   </section>
 
   <!-- SCREEN 6 · RUN BUILDER -->
@@ -813,6 +895,16 @@ footer{
     <p class="the-task" id="task-display"></p>
     <p class="encourage" id="encourage-line"></p>
 
+    <!-- picked tasks: one step at a time -->
+    <div id="focus-steps" style="display:none;">
+      <div class="pick-step" id="fs-step"><span class="pick-sn" id="fs-label"></span><span id="fs-text"></span></div>
+      <div class="row" id="fs-nav">
+        <button id="fs-back" onclick="pickStep(-1)">Back</button>
+        <button id="fs-next" onclick="pickStep(1)">Next step</button>
+      </div>
+      <p class="build-note" id="fs-last" style="display:none;"></p>
+    </div>
+
     <div id="focus-timer" style="display:none;">
       <div class="timer-face" id="focus-face">
         <svg viewBox="0 0 200 200" aria-hidden="true">
@@ -838,6 +930,10 @@ footer{
     <button class="primary" id="focus-resume" style="display:none;"
             onclick="resumeTask()">I'm back →</button>
     <button class="primary" onclick="done()">Done ✓</button>
+    <div id="focus-steps-extra" style="display:none;">
+      <button class="quiet" id="fs-easy" onclick="toggleFocusEasy()">Make it smaller</button>
+      <details class="pick-snags" id="fs-snags"></details>
+    </div>
     <button id="focus-plus5" style="display:none;" onclick="focusTimer.adjust(300000)">+5 more minutes</button>
     <button id="focus-pause" onclick="pulledAway()">⏸ I got pulled away</button>
     <button id="focus-swap" onclick="swapIt()">Swap it for something else</button>
@@ -900,6 +996,7 @@ footer{
     <ul class="wins" id="win-list"></ul>
 
     <button class="primary" onclick="goTo('screen-task')">One more thing</button>
+    <button onclick="openPick()">🎲 &nbsp;Pick the next one for me</button>
     <button onclick="goTo('screen-rest')">I'm good for now</button>
   </section>
 
@@ -1175,7 +1272,7 @@ footer{
     <span class="t-ico">⚙️</span><span class="t-lab">You</span></button>
 </nav>
 
-<footer>Alongside v0.25.1 · One Represents One</footer>
+<footer>Alongside v0.26 · One Represents One</footer>
 
 <script>
 /* ════════════════════════════════════════════════
@@ -1309,6 +1406,13 @@ const SETTINGS = {
       { label: "Walk outside, sunshine",        minutes: 15 },
       { label: "Cool down, catch your breath",  minutes: 3 }
     ]}
+  ],
+
+  /* 🔧 "Everyday basics" the picker can choose from. Names that
+     match a guide in PICK_GUIDES get step-by-step help. */
+  pickBasics: [
+    "Shower", "Eat a meal", "Get dressed", "Dishes",
+    "Laundry", "Brush teeth", "Tidy up"
   ],
 
   /* 🔧 starter List items — a "try this" checklist pre-filled on a
@@ -2174,6 +2278,8 @@ function setFocusButtons(inRun){
 
 function runTask(i){
   exitPausedUI();
+  pick.active = false;
+  paintFocusSteps();
   const t = session.tasks[i];
   session.i = i;
   currentTask = t.label;
@@ -2359,6 +2465,7 @@ function leftoversToList(){
 
 function backToStart(){
   session = null;
+  pick.active = false;
   exitPausedUI();
   setFocusButtons(false);
   document.getElementById("focus-eyebrow").textContent = "Right now";
@@ -2426,12 +2533,19 @@ function lockItIn(){
     return;
   }
 
+  pick.active = false;
+  startSingleTask(task, chosenMinutes);
+}
+
+/* the one-thing focus screen, with or without a timer */
+function startSingleTask(task, minutes){
   exitPausedUI();
   currentTask = task;
   taskStartedAt = new Date();
   document.getElementById("task-display").textContent = task;
   document.getElementById("focus-eyebrow").textContent = "Right now";
   setFocusButtons(false);
+  paintFocusSteps();
 
   const lines = SETTINGS.encouragements;
   document.getElementById("encourage-line").textContent =
@@ -2440,11 +2554,11 @@ function lockItIn(){
   const ringBlock = document.getElementById("focus-timer");
   const plus5 = document.getElementById("focus-plus5");
   const adjustRow = document.getElementById("focus-adjust");
-  if(chosenMinutes > 0){
+  if(minutes > 0){
     ringBlock.style.display = "block";
     plus5.style.display = "block";
     adjustRow.style.display = "flex";
-    focusTimer.start(chosenMinutes, () => {
+    focusTimer.start(minutes, () => {
       document.getElementById("encourage-line").textContent =
         "Past your plan — tap Done when you're there, or add time.";
     }, false, true);
@@ -2469,7 +2583,14 @@ function done(){
   if(focusTimer.isRunning()){ spareMs = focusTimer.remainingMs(); }
   focusTimer.reset();
 
-  addWin(currentTask, taskStartedAt, endedAt);
+  let winLabel = currentTask;
+  if(pick.active){
+    if(pick.easy && pick.guide.easy){ winLabel += " (smaller version)"; }
+    if(pick.listId){ saveList(loadList().filter(it => it.id !== pick.listId)); }
+    pick.active = false;
+    paintFocusSteps();
+  }
+  addWin(winLabel, taskStartedAt, endedAt);
   sound.ready(); sound.play("win");
 
   const wins = store.get(todayKey(), []);
@@ -2494,12 +2615,16 @@ function done(){
 
 function swapIt(){
   exitPausedUI();
+  pick.active = false;
+  paintFocusSteps();
   focusTimer.reset();
   goTo("screen-task");
 }
 
 function parkIt(){
   exitPausedUI();
+  pick.active = false;
+  paintFocusSteps();
   focusTimer.reset();
   document.getElementById("task-input").value = currentTask;
   currentTask = ""; taskStartedAt = null;
@@ -3081,6 +3206,239 @@ function confirmPull(){
 
 function skipPull(){
   openBuilder(pullMode);
+}
+
+/* ── 3n½. STUCK? LET ALONGSIDE PICK ─────────────
+   When every choice feels wrong, the choosing is
+   the hard part. Hand it over: Alongside picks one
+   thing from the List and/or the everyday basics.
+   One swap, then the pick stands. The basics come
+   with small steps, a smaller version that still
+   counts, and fixes for what usually gets in the way.
+   🔧 Add or reword guides here. `re` decides which
+   task names a guide matches. */
+const PICK_GUIDES = [
+ {re:/dish/i,
+  steps:['Rinse five things. Just five.','Fill the sink or a bowl with hot, soapy water.','Cups and forks first. They\'re quick wins.','Then plates and bowls.','Leave the pots to soak. Soaking counts as doing them.','Dry your hands. Whatever is in the rack is done.'],
+  easy:'Wash only what you need for your next meal. Or load the dishwasher without rinsing first.',
+  snags:[['Wet food on my hands is awful','Wear dish gloves and use a long-handled brush.'],['The pile is too big to start','Do only cups, or only forks. One kind of thing is a whole task.'],['The smell gets to me','Open a window and run the hot water first. Gloves on for the drain.'],['I get bored halfway','Put on something you love listening to, or race the timer.']]},
+ {re:/laundry|washing machine|wash(ing)? (my |the )?clothes/i,
+  steps:['Carry one armful of clothes to the machine.','Put them in. Sorting is optional; cold water is fine for nearly everything.','Add detergent and press start.','Set a phone alarm called "move laundry" for when it finishes.','Move it to the dryer or a rack and start it.','Clean clothes go in a basket. Folding is a different task, and it can wait.'],
+  easy:'Wash only what you need for the next two days: underwear, socks, one outfit, a towel.',
+  snags:[['I forget it in the washer','Set the alarm the second you press start, not after.'],['Folding never happens','Skip it. A clean basket is a real closet. Hang shirts straight from the dryer if you like.'],['Sorting is too many decisions','Wash everything together on cold. Keep brand-new dark or red things apart for their first few washes.'],['Putting it away is the wall','Two baskets: clean and dirty. Live out of the clean one.']]},
+ {re:/shower|\bbath\b|bathe|wash (my )?hair/i,
+  steps:['Walk to the bathroom and turn on the water. That\'s the whole first step.','Put a towel where you can reach it from the shower.','Clothes off, step in. Just let the water hit you for a minute.','Soap the parts that matter: armpits, groin, bottom, feet.','Hair only if it needs it today. Skipping it is fine.','Rinse, water off, towel. You\'re done.'],
+  easy:'Rinse-only shower: in, soap armpits and groin, rinse, out. Three minutes counts. Or a warm washcloth at the sink.',
+  snags:[['The water never feels right','Find the setting you like once, then mark the handle with a bit of tape.'],['Getting cold afterward is the worst part','Warm the towel in the dryer first, or close the door and let the room steam up before you get out.'],['It\'s too bright or too loud','Shower with the main light off and a nightlight on. Earplugs or music help.'],['Wet hair takes forever','Leave it dry today. A shower cap makes that easy.'],['I just can\'t get myself in there','Your only job is to go start music in the bathroom. The shower comes after.']]},
+ {re:/\beat\b|\bmeal|lunch|dinner|breakfast|\bcook/i,
+  steps:['Drink some water first. Thirst and hunger feel alike.','Pick the easiest food in the house. Easiest, not healthiest.','Put it on a plate or in a bowl, even if it came from a packet.','Sit down. Phone face down, or put on a show you already know.','Eat it. Slowly is fine, and leftovers are fine.','Plate in the sink. Washing it can wait.'],
+  easy:'Snack plate: something with protein (cheese, yogurt, peanut butter, an egg), something crunchy, and something you like. That\'s a meal.',
+  snags:[['I can\'t decide what to eat','Keep a list of five safe meals, put them on your List, and let Alongside pick.'],['Cooking is too many steps','Frozen meals, a rotisserie chicken, microwave rice and bagged salad are all real food.'],['Textures or smells are too much today','Eat a safe food you know. The same meal every day is allowed.'],['I forget to eat until I feel sick','Set a midday alarm called "eat something" and keep a snack where you sit.'],['Dirty dishes stop me','Paper plates on hard days. That\'s a tool, not a failure.']]},
+ {re:/get dressed|\bdress(ed)?\b|outfit|change clothes/i,
+  steps:['Go to where the clean clothes are. Drawer, basket or chair pile all count.','Underwear and socks first.','Something comfy for your bottom half.','Something for your top half. Same as yesterday is fine if it\'s clean.','Shoes or slippers, if they help you feel "on." Done.'],
+  easy:'Swap pajamas for different comfy clothes. Soft day clothes count as dressed.',
+  snags:[['Choosing is the hard part','Make a uniform: a few of the same shirt and pants, so there\'s nothing to pick.'],['Tags, seams or fabrics bother me','Cut out tags, try seamless socks, or wear shirts inside out. Keep the ones that feel right in one drawer.'],['The clean clothes are still in the basket','Dress from the basket. Folding is optional.'],['Mornings are too rushed','Lay tomorrow\'s clothes out tonight, or sleep in tomorrow\'s comfy outfit.']]},
+ {re:/teeth|floss/i,
+  steps:['Go to the sink and pick up your toothbrush.','Toothpaste on. A pea-sized bit is plenty.','Brush for about two minutes: one song, or 30 seconds per corner of your mouth.','Spit, rinse, done.'],
+  easy:'Thirty seconds on the front teeth, or a swish of mouthwash. Something beats nothing.',
+  snags:[['The taste or the foam is too much','Try a mild or unflavored toothpaste, and use less.'],['The brush feels awful','Try a softer brush, an electric one, or one with a smaller head.'],['I forget at night','Keep a spare brush and paste somewhere you already are at night, like the kitchen.']]},
+ {re:/tidy|declutter|clean up|clean (my|the) room/i,
+  steps:['Grab a bag for trash and a basket for everything else.','Pick up ten things off the floor. Trash in the bag, the rest in the basket.','Clear one surface: a table, a counter, a nightstand.','Carry the trash bag out of the room.','Stop. The basket can be put away another day.'],
+  easy:'Pick up any five things and put them somewhere better. That\'s the whole job.',
+  snags:[['I don\'t know where to start','Start at the door and work around the room in one direction.'],['I get distracted by what I find','Basket it. Sorting is a different task for a different day.'],['Every item needs a decision','Only three piles: trash, belongs in another room, stays here.']]}
+];
+
+/* one-line first steps for common things without a full guide */
+const PICK_FIRST = {
+  trash:'Tie up the bag. Carrying it out is step two.',
+  outside:'Put your shoes on and open the door. Standing on the step counts.',
+  read:'Open the book to where you left off. One page.',
+  email:'Open your inbox and answer the shortest one.',
+  bed:'Pull the blanket up. Pillows are optional.',
+  vacuum:'Plug the vacuum in.',
+  groceries:'Write three things on a list.',
+  walk:'Put your shoes on.',
+  call:'Find the number and put it on the screen.',
+  bills:'Open the one bill closest to you.'
+};
+
+function pickGuide(label){
+  for(const g of PICK_GUIDES){ if(g.re.test(label)) return g; }
+  const l = label.toLowerCase();
+  for(const k in PICK_FIRST){ if(l.includes(k)) return { steps:[PICK_FIRST[k]] }; }
+  return { steps:['What is the very first physical move? Do only that.'] };
+}
+
+let pick = { active:false, label:"", listId:null, guide:null, swaps:0, si:0, easy:false, pool:[] };
+let pickMinutes = 10;          // 🔧 default window for picked tasks
+
+function pickPoolMode(){
+  if(loadList().length === 0) return "basics";
+  return store.get("pick-pool", "both");
+}
+
+function buildPickPool(){
+  const mode = pickPoolMode();
+  const pool = [];
+  if(mode !== "basics"){
+    loadList().forEach(it => pool.push({ label: it.label, listId: it.id }));
+  }
+  if(mode !== "list"){
+    const have = new Set(pool.map(p => p.label.toLowerCase()));
+    SETTINGS.pickBasics.forEach(b => {
+      if(!have.has(b.toLowerCase())) pool.push({ label: b, listId: null });
+    });
+  }
+  return pool;
+}
+
+function renderPickPool(){
+  const n = loadList().length;
+  document.getElementById("pick-pool-wrap").style.display = n ? "block" : "none";
+  const box = document.getElementById("pick-pool");
+  box.innerHTML = "";
+  const mode = pickPoolMode();
+  [["list", "My List (" + n + ")"], ["basics", "Everyday basics"], ["both", "Both"]].forEach(([k, lab]) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = lab;
+    if(mode === k){ b.classList.add("selected"); }
+    b.onclick = () => { store.set("pick-pool", k); renderPickPool(); };
+    box.appendChild(b);
+  });
+}
+
+function openPick(){
+  pick.active = false;
+  pick.swaps = 0;
+  document.getElementById("pick-idle").style.display = "block";
+  document.getElementById("pick-shown").style.display = "none";
+  renderPickPool();
+  goTo("screen-pick");
+}
+
+function setPick(c){
+  pick.label = c.label;
+  pick.listId = c.listId;
+  pick.guide = pickGuide(c.label);
+  pick.si = 0;
+  pick.easy = false;
+}
+
+function pickOne(){
+  const pool = buildPickPool();
+  if(pool.length === 0) return;
+  pick.pool = pool;
+  pick.swaps = 0;
+  setPick(pool[Math.floor(Math.random() * pool.length)]);
+  showPicked();
+}
+
+function swapPick(){
+  if(pick.swaps >= 1) return;
+  const others = pick.pool.filter(p => !(p.label === pick.label && p.listId === pick.listId));
+  if(others.length === 0) return;
+  setPick(others[Math.floor(Math.random() * others.length)]);
+  pick.swaps++;
+  showPicked();
+}
+
+function pickStepsNow(){
+  return (pick.easy && pick.guide.easy) ? [pick.guide.easy] : pick.guide.steps;
+}
+
+/* fill a step card: prefix "ps" (picker screen) or "fs" (focus screen) */
+function fillStepCard(prefix, idx, inFocus){
+  const steps = pickStepsNow();
+  const card = document.getElementById(prefix + "-step");
+  card.classList.toggle("easy", pick.easy && !!pick.guide.easy);
+  document.getElementById(prefix + "-label").textContent =
+    (pick.easy && pick.guide.easy) ? "Smaller version · still counts"
+    : (steps.length > 1 && inFocus) ? ("Step " + (idx + 1) + " of " + steps.length)
+    : "First step";
+  document.getElementById(prefix + "-text").textContent = steps[idx];
+
+  const easyBtn = document.getElementById(prefix + "-easy");
+  easyBtn.style.display = pick.guide.easy ? "block" : "none";
+  easyBtn.textContent = pick.easy ? "Use the full steps" : "Make it smaller";
+
+  const d = document.getElementById(prefix + "-snags");
+  d.innerHTML = "";
+  if(!pick.guide.snags){ d.style.display = "none"; return; }
+  d.style.display = "block";
+  const sum = document.createElement("summary");
+  sum.textContent = "If it's hard because…";
+  const dl = document.createElement("dl");
+  pick.guide.snags.forEach(([problem, fix]) => {
+    const dt = document.createElement("dt"); dt.textContent = problem;
+    const dd = document.createElement("dd"); dd.textContent = fix;
+    dl.appendChild(dt); dl.appendChild(dd);
+  });
+  d.appendChild(sum); d.appendChild(dl);
+}
+
+function showPicked(){
+  document.getElementById("pick-idle").style.display = "none";
+  document.getElementById("pick-shown").style.display = "block";
+  document.getElementById("pick-task").textContent = pick.label;
+  fillStepCard("ps", 0, false);
+
+  document.getElementById("ps-start").textContent =
+    pickMinutes > 0 ? ("Start · " + pickMinutes + " min") : "Start (no timer)";
+
+  const canSwap = pick.swaps < 1 && pick.pool.length > 1;
+  const swap = document.getElementById("ps-swap");
+  swap.disabled = !canSwap;
+  swap.textContent = canSwap ? "Swap (1 left)" : "No swaps left";
+  document.getElementById("ps-note").textContent = pick.swaps >= 1
+    ? "The pick stands. Not liking it is allowed. Doing it anyway is the win."
+    : "";
+  window.scrollTo(0, 0);
+}
+
+function togglePickEasy(){
+  pick.easy = !pick.easy;
+  pick.si = 0;
+  showPicked();
+}
+
+function startPicked(){
+  pick.active = true;
+  pick.si = 0;
+  startSingleTask(pick.label, pickMinutes);
+}
+
+/* the step panel on the focus screen — hidden unless a pick is running */
+function paintFocusSteps(){
+  const box = document.getElementById("focus-steps");
+  const extra = document.getElementById("focus-steps-extra");
+  if(!pick.active){ box.style.display = "none"; extra.style.display = "none"; return; }
+  box.style.display = "block";
+  extra.style.display = "block";
+  const steps = pickStepsNow();
+  if(pick.si >= steps.length){ pick.si = 0; }
+  fillStepCard("fs", pick.si, true);
+
+  const multi = steps.length > 1;
+  document.getElementById("fs-nav").style.display = multi ? "flex" : "none";
+  document.getElementById("fs-back").disabled = (pick.si === 0);
+  const atLast = pick.si >= steps.length - 1;
+  document.getElementById("fs-next").style.display = atLast ? "none" : "block";
+  const last = document.getElementById("fs-last");
+  last.textContent = (multi && atLast) ? "Last step. Tap Done when it's done." : "";
+  last.style.display = last.textContent ? "block" : "none";
+}
+
+function pickStep(delta){
+  const n = pickStepsNow().length;
+  pick.si = Math.max(0, Math.min(n - 1, pick.si + delta));
+  paintFocusSteps();
+}
+
+function toggleFocusEasy(){
+  pick.easy = !pick.easy;
+  pick.si = 0;
+  paintFocusSteps();
 }
 
 /* ── 3o. WINS ───────────────────────────────────── */
@@ -3808,6 +4166,8 @@ function boot(){
     () => chosenMinutes, (m) => { chosenMinutes = m; }, true);
   renderDurationChips("build-durations",
     () => draftMinutes, (m) => { draftMinutes = m; }, false);
+  renderDurationChips("pick-durations",
+    () => pickMinutes, (m) => { pickMinutes = m; }, true);
   renderDurationChips("solo-durations",
     () => soloMinutes, (m) => { soloMinutes = m; }, false);
 
