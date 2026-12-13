@@ -1,12 +1,55 @@
 <!DOCTYPE html>
 <!-- ═══════════════════════════════════════════════════════════════════
-     ALONGSIDE v0.26  ·  One Represents One
+     ALONGSIDE v0.28  ·  One Represents One
      ───────────────────────────────────────────────────────────────────
      Built by Soren Petersen (founder) with Claude (build partner).
 
      WHAT THIS IS
      One file. One whole app. No internet needed, no installs, nothing
      to sign up for. Open it in any browser and it runs.
+
+     NEW IN v0.28 — FIVE TABS + LOOK & FEEL (from tester feedback)
+     · FIVE TABS: Now · Today · List · Routines · You.
+       – TODAY = the Daily checklist + today's Wins + past days, in
+         one place. (It's still the "daily" view under the hood.)
+       – The Timer lives behind "⏳ Just a timer" on the Now screen,
+         with a back button. Nothing about it changed.
+     · LOOK & FEEL, top of ⚙️ You — changes apply and save instantly:
+       – Theme: 🌙 Dark (dusk), ☀️ Light (day), or match the device
+       – Text size: Normal, Large, Extra large (scales everything)
+       – Motion: gentle animations, or Calm (nothing moves)
+       – Clock: device default, 12-hour, or 24-hour
+       – Chime volume: Soft, Normal, Louder (plays a sample)
+       – Vibration: on or off
+       – Open the app to: Now or Today
+     · The You tab is grouped now: Look & feel · About you · How
+       Alongside behaves · Voice & sounds.
+     · Saving the You tab no longer wipes settings it doesn't show
+       (it merges into the saved profile instead of replacing it).
+
+     NEW IN v0.27 — DAILY: THE BASICS, NO TIMER
+     · A ☑️ DAILY tab for the things that keep a body running —
+       meds, water, meals, shower, teeth, getting dressed, stepping
+       outside, and yes, pooping. Tap it when it's done. No timer,
+       no run. Starts fresh at midnight.
+     · Every check shows the TIME you checked it ("✓ 8:14 AM"), so
+       "did I already take my meds?" has an answer.
+     · WATER COUNTS UP: + and − by the glass, toward a daily goal.
+     · GENTLE REMINDERS (while Alongside is open): set a "remind me
+       at" time on any check (meds 9 AM, lunch 1:30 PM by default),
+       and water nudges you if it's been 2 hours since the last
+       glass (8 AM–9 PM). One soft chime + a note at the top. Its
+       own row on the mixing board: chime, voice, or off.
+     · Overdue checks flag clay, show a count on the Daily tab, and
+       appear in a line on the Now screen.
+     · "Last: 3 days ago" appears on anything you haven't checked
+       in two days or more — handy for showers and the bathroom.
+     · Finishing a task with the same name elsewhere (a picked
+       "Shower", a run's "Brush teeth") checks it off here too.
+     · ✎ Edit the list: rename, change icons, reorder ▲▼, set or
+       clear reminder times, change the water goal, add your own
+       (vitamins, walk the dog), remove what doesn't apply.
+     · Carried by Export/Import. 🔧 Defaults in SETTINGS.dailyChecks.
 
      NEW IN v0.26 — STUCK? LET ALONGSIDE PICK
      · When every choice feels wrong, hand the choosing over. A new
@@ -230,7 +273,8 @@
 
      THE MAP OF THIS FILE
      1. THE SKIN  (CSS)  — colors, type, tabs, rings, rows
-     2. THE BONES (HTML) — Now · List · Routines · Timer · Wins · You
+     2. THE BONES (HTML) — tabs: Now · Today · List · Routines · You
+                           (Timer opens from Now; Wins live in Today)
      3. THE MUSCLE (JS)  — settings & profile, memory, chimes,
                            the voice, the timer engine, runs &
                            breaks & routines, wins, mic input
@@ -272,7 +316,38 @@
   --clay:   #c96f5e;   /* soft desert red — the 30-second wash */
 
   --radius: 18px;      /* 🔧 softness of corners */
+  color-scheme: dark;  /* native pickers (time, select) match the dusk */
 }
+
+/* ☀️ LIGHT THEME — same desert, at midday. 🔧 tune freely.
+   The gold and sage run a little deeper here so text on the
+   pale background stays readable. */
+:root[data-theme="light"]{
+  --dusk:   #f6f1e7;
+  --adobe:  #ffffff;
+  --edge:   #e3d9c6;
+  --bone:   #2a2433;
+  --faded:  #6a6279;
+  --oro:    #a8741c;
+  --oro-deep:#8d5f12;
+  --sage:   #3f7d4c;
+  --clay:   #b3503c;
+  color-scheme: light;
+}
+:root[data-theme="light"] .tabbar{ background: color-mix(in srgb, var(--dusk) 92%, white); }
+:root[data-theme="light"] #daily-toast{ box-shadow:0 8px 24px rgba(60,40,10,.18); }
+:root[data-theme="light"] .daily-row .minibar i{ background:#4a8fc2; }
+
+/* CALM MOTION — chosen in Look & feel, same as the device setting */
+html.calm *{ animation:none !important; transition:none !important; }
+html.calm .affirmations p, html.calm .ground-actions{ opacity:1; }
+
+/* group headings on the You tab */
+.set-group{
+  font-size:1.2rem; font-weight:700; color:var(--bone);
+  margin:2.2rem 0 .2rem; padding-top:1.1rem; border-top:1px solid var(--edge);
+}
+.set-group.first{ margin-top:.4rem; padding-top:0; border-top:none; }
 
 /* ── THE SCREEN WASH ─────────────────────────────
    A full-screen glow that rises and fades on the
@@ -321,7 +396,7 @@ body{
   color: var(--bone);
   font-family: ui-rounded, "SF Pro Rounded", system-ui, -apple-system,
                "Segoe UI", Roboto, sans-serif;
-  font-size: 19px;            /* 🔧 base text size — big on purpose */
+  font-size: 1.1875rem;       /* 🔧 base text size (19px) — big on purpose; scales with Text size */
   line-height: 1.6;
   min-height: 100dvh;
   display: flex;
@@ -657,6 +732,62 @@ details.pick-snags summary{
 details.pick-snags dl{ margin:0 0 .4rem; }
 details.pick-snags dt{ font-weight:650; margin-top:.75rem; }
 details.pick-snags dd{ color:var(--faded); margin:.15rem 0 0; font-size:.95rem; }
+/* ── 1i¾. Daily — the basics ──────────────────── */
+.daily-progress{
+  display:flex; align-items:center; gap:.8rem;
+  margin-bottom:1.1rem; color:var(--faded); font-size:.95rem;
+}
+.daily-bar{ flex:1; height:8px; border-radius:99px; background:var(--edge); overflow:hidden; }
+.daily-bar i{ display:block; height:100%; width:0; background:var(--sage); border-radius:99px; transition:width .3s ease; }
+.daily-row{
+  display:flex; align-items:center; gap:.75rem;
+  width:100%; min-height:64px; padding:.55rem .9rem; margin-bottom:.5rem;
+  background:var(--adobe); border:1px solid var(--edge); border-radius:var(--radius);
+  color:var(--bone); text-align:left;
+}
+button.daily-row{ margin-bottom:.5rem; }
+.daily-row .dk{
+  flex:none; width:30px; height:30px; border-radius:50%;
+  border:2px solid var(--faded); display:grid; place-items:center;
+  font-size:.95rem; font-weight:800; color:#1d2a1f;
+}
+.daily-row.done .dk{ background:var(--sage); border-color:var(--sage); }
+.daily-row.due{ border-left:3px solid var(--clay); }
+.daily-row .di{ flex:none; font-size:1.35rem; line-height:1; }
+.daily-row .dmid{ flex:1; min-width:0; }
+.daily-row .dl{ display:block; font-weight:600; font-size:1rem; overflow-wrap:anywhere; }
+.daily-row.done .dl{ color:var(--faded); }
+.daily-row .dsub{ display:block; font-size:.8rem; color:var(--faded); font-weight:500; }
+.daily-row .dm{ flex:none; font-size:.82rem; color:var(--faded); font-weight:600; text-align:right; }
+.daily-row .dm.due{ color:var(--clay); }
+.daily-row .dm.ok{ color:var(--sage); }
+.daily-row .minibar{ display:block; height:5px; margin-top:5px; border-radius:99px; background:var(--edge); overflow:hidden; }
+.daily-row .minibar i{ display:block; height:100%; background:#7fb3d9; border-radius:99px; }
+.daily-row .cbtn{
+  width:auto; min-height:44px; margin:0; padding:.25rem .85rem;
+  border-radius:999px; text-align:center; flex:none; font-size:1rem;
+}
+.daily-edit{ flex-wrap:wrap; }
+.daily-edit .grow input{ margin:0; }
+.daily-edit .d-ico{ width:3.2rem !important; margin:0 !important; padding:.35rem .3rem !important; text-align:center; font-size:1.1rem !important; border-radius:10px !important; }
+.daily-edit .d-opts{
+  flex-basis:100%; display:flex; align-items:center; flex-wrap:wrap; gap:.5rem;
+  font-size:.85rem; color:var(--faded); padding:.2rem 0 .1rem 2.2rem;
+}
+.daily-edit .d-opts input, .daily-edit .d-opts select{
+  background:var(--dusk); color:var(--bone); border:1px solid var(--edge);
+  width:auto; margin:0; padding:.3rem .5rem; font-size:.9rem; border-radius:10px;
+}
+#daily-toast{
+  position:fixed; left:50%; top:calc(.8rem + env(safe-area-inset-top));
+  transform:translateX(-50%); z-index:70;
+  width:min(30rem, 92vw); min-height:0; margin:0;
+  background:var(--adobe); border:1px solid var(--edge); border-left:3px solid var(--oro);
+  border-radius:14px; padding:.8rem 1rem; text-align:left;
+  box-shadow:0 8px 24px rgba(0,0,0,.35); font-weight:650; font-size:.98rem;
+}
+#daily-toast .t-sub{ display:block; color:var(--faded); font-weight:500; font-size:.85rem; margin-top:2px; }
+
 /* ── 1j. Wins ─────────────────────────────────── */
 ul.wins{ list-style:none; margin:1rem 0 1.6rem; }
 ul.wins li{
@@ -705,6 +836,7 @@ footer{
 
 <body>
 <div id="screenwash" aria-hidden="true"></div>
+<button id="daily-toast" style="display:none;" onclick="dailyToastTap()" aria-live="polite"></button>
 
 <!-- ╔══════════════ FIRST-RUN WELCOME ══════════╗
      Shown only until a name exists on this device.
@@ -747,6 +879,8 @@ footer{
     <h1 id="greeting">Hey.</h1>
 
     <!-- in-your-face: List items waiting (shows only when there are some) -->
+    <div class="list-banner" id="welcome-daily-banner" style="display:none;"
+         onclick="switchTab('daily')"></div>
     <div class="list-banner" id="welcome-list-banner" style="display:none;"
          onclick="switchTab('list')"></div>
 
@@ -757,6 +891,7 @@ footer{
     <button id="energy-mid" onclick="chooseEnergy('mid')">🌗 &nbsp;<span class="energy-label">Somewhere in the middle</span></button>
     <button id="energy-high" onclick="chooseEnergy('high')">⚡ &nbsp;<span class="energy-label">I've got some charge</span></button>
     <button class="quiet" onclick="openPick()">🎲 &nbsp;Stuck? Let Alongside pick</button>
+    <button class="quiet" onclick="switchTab('timer')">⏳ &nbsp;Just a timer</button>
   </section>
 
   <!-- SCREEN 2 · GROUND (low) -->
@@ -1011,6 +1146,49 @@ footer{
 
 </div><!-- /view-now -->
 
+<!-- ╔══════════════ VIEW · DAILY ═══════════════╗
+     The basics that keep a body running. No timer,
+     no run — tap it when it's done. Fresh at midnight. -->
+<div class="view" id="view-daily">
+  <p class="eyebrow">Today</p>
+  <h1>The basics.</h1>
+  <p class="sub">No timer, no run. Tap it when it's done. Starts fresh at midnight.</p>
+
+  <div class="daily-progress">
+    <div class="daily-bar"><i id="daily-fill"></i></div>
+    <span id="daily-count"></span>
+  </div>
+
+  <div id="daily-items"></div>
+  <p class="build-note" id="daily-note"></p>
+
+  <div id="daily-editor" style="display:none;">
+    <p class="set-label">Add your own</p>
+    <div class="input-row">
+      <input type="text" id="daily-new" placeholder="Vitamins, walk the dog, stretch…"
+             aria-label="New daily check">
+      <button id="daily-mic" class="mic-btn" onclick="listen('daily-new','daily-mic')"
+              aria-label="Speak a daily check">🎙️</button>
+    </div>
+    <div class="chips" id="daily-new-type">
+      <button type="button" data-t="check" class="selected" onclick="pickDailyType('check')">Check once a day</button>
+      <button type="button" data-t="count" onclick="pickDailyType('count')">Count up (like water)</button>
+    </div>
+    <button onclick="addDailyItem()">＋ Add to Daily</button>
+    <button class="quiet" onclick="resetDailyItems()">Put the starter list back</button>
+  </div>
+
+  <button class="quiet" id="daily-edit-btn" onclick="toggleDailyEdit()">✎ Edit the list</button>
+
+  <!-- today's wins live here now -->
+  <p class="set-group">Wins today</p>
+  <p class="sub" id="wins-sub" style="margin-bottom:.4rem;"></p>
+  <ul class="wins" id="wins-today"></ul>
+
+  <p class="chip-label" id="past-label" style="display:none;">Past days</p>
+  <div id="wins-past"></div>
+</div><!-- /view-daily -->
+
 <!-- ╔══════════════ VIEW 2 · ROUTINES ══════════╗
      Build the plan once on a good day; launch it
      with one tap on a foggy one. -->
@@ -1128,25 +1306,64 @@ footer{
     <button id="solo-reset" onclick="soloReset()" style="display:none;">Reset</button>
   </div>
   <button class="quiet nudge-toggle" onclick="toggleNudges()">🔔 Nudges on</button>
+  <button class="quiet" onclick="switchTab('now')">← Back to Now</button>
 </div><!-- /view-timer -->
 
-<!-- ╔══════════════ VIEW 4 · WINS ══════════════╗ -->
-<div class="view" id="view-wins">
-  <p class="eyebrow">Wins</p>
-  <h1 id="wins-headline">Today</h1>
-  <p class="sub" id="wins-sub"></p>
-
-  <ul class="wins" id="wins-today"></ul>
-
-  <p class="chip-label" id="past-label" style="display:none;">Past days</p>
-  <div id="wins-past"></div>
-</div><!-- /view-wins -->
 
 <!-- ╔══════════════ VIEW 5 · YOU ═══════════════╗ -->
 <div class="view" id="view-you">
   <p class="eyebrow">You</p>
   <h1>Make it yours.</h1>
-  <p class="sub">Name, affirmations, tasks, voice, nudges — saved on this device.</p>
+  <p class="sub">How it looks, how it sounds, what it calls you — saved on this device.</p>
+
+  <p class="set-group first">Look &amp; feel</p>
+  <p class="sub" style="font-size:.9rem;margin-bottom:.4rem;">These change right away and save themselves.</p>
+
+  <p class="set-label">Theme</p>
+  <div class="chips" data-pref="theme">
+    <button type="button" data-v='"dark"'>🌙 Dark</button>
+    <button type="button" data-v='"light"'>☀️ Light</button>
+    <button type="button" data-v='"auto"'>Match my device</button>
+  </div>
+
+  <p class="set-label">Text size</p>
+  <div class="chips" data-pref="textSize">
+    <button type="button" data-v='"normal"'>Normal</button>
+    <button type="button" data-v='"large"'>Large</button>
+    <button type="button" data-v='"xl"'>Extra large</button>
+  </div>
+
+  <p class="set-label">Motion</p>
+  <div class="chips" data-pref="calmMotion">
+    <button type="button" data-v='false'>Gentle animations</button>
+    <button type="button" data-v='true'>Calm — nothing moves</button>
+  </div>
+
+  <p class="set-label">Clock</p>
+  <div class="chips" data-pref="clockFormat">
+    <button type="button" data-v='"auto"'>Device default</button>
+    <button type="button" data-v='"12"'>12-hour</button>
+    <button type="button" data-v='"24"'>24-hour</button>
+  </div>
+
+  <p class="set-label">Chime volume</p>
+  <div class="chips" data-pref="chimeVolume">
+    <button type="button" data-v='0.55'>Soft</button>
+    <button type="button" data-v='1'>Normal</button>
+    <button type="button" data-v='1.7'>Louder</button>
+  </div>
+
+  <p class="set-label">Vibration</p>
+  <div class="chips" data-pref="hapticsOn">
+    <button type="button" data-v='true'>On</button>
+    <button type="button" data-v='false'>Off</button>
+  </div>
+
+  <p class="set-label">Open the app to</p>
+  <div class="chips" data-pref="openTo">
+    <button type="button" data-v='"now"'>🎯 Now</button>
+    <button type="button" data-v='"daily"'>☑️ Today</button>
+  </div>
 
   <!-- beta feedback — frictionless on purpose -->
   <div id="feedback-block" style="background:var(--adobe); border:1px solid var(--edge);
@@ -1158,6 +1375,7 @@ footer{
     <button class="quiet" onclick="emailFeedback()">…or email directly</button>
   </div>
 
+  <p class="set-group">About you</p>
   <p class="set-label">Your name</p>
   <input type="text" id="set-name" aria-label="Your name">
 
@@ -1182,6 +1400,7 @@ footer{
   <button onclick="addSettingsTask()">+ Add quick task</button>
   <div id="set-task-list"></div>
 
+  <p class="set-group">How Alongside behaves</p>
   <p class="set-label">Screen wash (the color glow on nudges)</p>
   <button id="set-flash" onclick="toggleFlashSetting()">Screen wash: On</button>
 
@@ -1204,6 +1423,7 @@ footer{
     <button type="button" data-scope="off" onclick="pickPullScope('off')">Never</button>
   </div>
 
+  <p class="set-group">Voice &amp; sounds</p>
   <div id="voice-block">
     <p class="set-label">Nudge voice (from this device's installed voices)</p>
     <select id="set-voice" aria-label="Choose a voice"></select>
@@ -1220,8 +1440,8 @@ footer{
 
   <p class="set-label">Move your setup to another device</p>
   <p class="sub" style="margin-bottom:.8rem; font-size:.92rem;">
-    Carry your name, affirmations, tasks, voice, nudge choices, and every
-    routine to your other device. Export here, import there. One-time copy,
+    Carry your name, affirmations, tasks, voice, nudge choices, every
+    routine, your List and your Today checklist to your other device. Export here, import there. One-time copy,
     not live sync.</p>
 
   <div class="row">
@@ -1259,20 +1479,19 @@ footer{
 <nav class="tabbar" aria-label="Alongside sections">
   <button id="tab-now" class="active" onclick="switchTab('now')">
     <span class="t-ico">🎯</span><span class="t-lab">Now</span></button>
+  <button id="tab-daily" onclick="switchTab('daily')">
+    <span class="t-ico">☑️</span><span class="t-lab">Today</span>
+    <span class="tab-badge overdue" id="daily-badge" style="display:none;">0</span></button>
   <button id="tab-list" onclick="switchTab('list')">
     <span class="t-ico">📋</span><span class="t-lab">List</span>
     <span class="tab-badge" id="list-badge" style="display:none;">0</span></button>
   <button id="tab-routines" onclick="switchTab('routines')">
     <span class="t-ico">🔁</span><span class="t-lab">Routines</span></button>
-  <button id="tab-timer" onclick="switchTab('timer')">
-    <span class="t-ico">⏳</span><span class="t-lab">Timer</span></button>
-  <button id="tab-wins" onclick="switchTab('wins')">
-    <span class="t-ico">✓</span><span class="t-lab">Wins</span></button>
   <button id="tab-you" onclick="switchTab('you')">
     <span class="t-ico">⚙️</span><span class="t-lab">You</span></button>
 </nav>
 
-<footer>Alongside v0.26 · One Represents One</footer>
+<footer>Alongside v0.28 · One Represents One</footer>
 
 <script>
 /* ════════════════════════════════════════════════
@@ -1345,8 +1564,18 @@ const SETTINGS = {
     thirty:    "chime",
     countdown: "chime",     // the final-ten ticks
     end:       "chime",
-    breakend:  "chime"      // break's over / rest's over
+    breakend:  "chime",     // break's over / rest's over
+    daily:     "chime"      // Daily reminders (meds, water, meals)
   },
+
+  /* 🔧 Look & feel — all changeable in ⚙️ You, applied instantly */
+  theme: "dark",            // "dark" | "light" | "auto" (match the device)
+  textSize: "normal",       // "normal" | "large" | "xl"
+  calmMotion: false,        // true = no animations at all
+  clockFormat: "auto",      // "auto" | "12" | "24"
+  chimeVolume: 1,           // 0.55 soft · 1 normal · 1.7 louder
+  hapticsOn: true,          // vibration on nudges and checks
+  openTo: "now",            // "now" | "daily" (the Today tab)
 
   flashOn: true,            // 🔧 screen wash on nudges
   voiceName: null,          // 🔧 null = the device's default voice
@@ -1408,6 +1637,25 @@ const SETTINGS = {
     ]}
   ],
 
+  /* 🔧 the Daily tab's starter list. type "check" = once a day;
+     "count" = tap up toward a goal. at: "HH:MM" (24-hour) reminds
+     you once if it isn't checked by then. every: hours between
+     gentle nudges for a count item (only 8 AM–9 PM). All editable
+     in-app; these come back with "Put the starter list back". */
+  dailyChecks: [
+    { id:"meds-am",   icon:"💊", label:"Morning meds", type:"check", at:"09:00" },
+    { id:"water",     icon:"💧", label:"Water",        type:"count", goal:8, unit:"glasses", every:2 },
+    { id:"breakfast", icon:"🍳", label:"Breakfast",    type:"check" },
+    { id:"lunch",     icon:"🥪", label:"Lunch",        type:"check", at:"13:30" },
+    { id:"dinner",    icon:"🍲", label:"Dinner",       type:"check" },
+    { id:"shower",    icon:"🚿", label:"Shower",       type:"check" },
+    { id:"teeth",     icon:"🪥", label:"Brush teeth",  type:"check" },
+    { id:"dressed",   icon:"👕", label:"Get dressed",  type:"check" },
+    { id:"outside",   icon:"🌤️", label:"Step outside", type:"check" },
+    { id:"poop",      icon:"💩", label:"Pooped",       type:"check" },
+    { id:"meds-pm",   icon:"💊", label:"Evening meds", type:"check", at:"20:00" }
+  ],
+
   /* 🔧 "Everyday basics" the picker can choose from. Names that
      match a guide in PICK_GUIDES get step-by-step help. */
   pickBasics: [
@@ -1466,7 +1714,8 @@ const MOMENT_LABELS = {
   thirty:    "Thirty seconds",
   countdown: "Final-ten countdown",
   end:       "Time's up",
-  breakend:  "Break's over"
+  breakend:  "Break's over",
+  daily:     "Daily reminders"
 };
 
 /* which rest follows a Timer-tab work window */
@@ -1546,6 +1795,13 @@ function loadProfile(){
     });
   }
   if(saved.voiceName){ SETTINGS.voiceName = saved.voiceName; }
+  if(["dark","light","auto"].includes(saved.theme)){ SETTINGS.theme = saved.theme; }
+  if(["normal","large","xl"].includes(saved.textSize)){ SETTINGS.textSize = saved.textSize; }
+  if(typeof saved.calmMotion === "boolean"){ SETTINGS.calmMotion = saved.calmMotion; }
+  if(["auto","12","24"].includes(saved.clockFormat)){ SETTINGS.clockFormat = saved.clockFormat; }
+  if(typeof saved.chimeVolume === "number" && saved.chimeVolume > 0){ SETTINGS.chimeVolume = saved.chimeVolume; }
+  if(typeof saved.hapticsOn === "boolean"){ SETTINGS.hapticsOn = saved.hapticsOn; }
+  if(["now","daily"].includes(saved.openTo)){ SETTINGS.openTo = saved.openTo; }
   if(saved.channels){
     Object.keys(SETTINGS.nudgeChannel).forEach(k => {
       if(["chime","voice","off"].includes(saved.channels[k])){
@@ -1561,7 +1817,10 @@ function todayKey(){
 }
 
 function clockTime(date){
-  return date.toLocaleTimeString([], { hour:"numeric", minute:"2-digit" });
+  const opts = { hour:"numeric", minute:"2-digit" };
+  if(SETTINGS.clockFormat === "12"){ opts.hourCycle = "h12"; }
+  if(SETTINGS.clockFormat === "24"){ opts.hourCycle = "h23"; opts.hour = "2-digit"; }
+  return date.toLocaleTimeString([], opts);
 }
 
 function fmtClock(ms){
@@ -1589,7 +1848,7 @@ const sound = {
 
   tone(freq, when, dur, vol){
     dur = dur || 0.30;          // 🔧 default note length (seconds)
-    vol = vol || 0.16;          // 🔧 default volume (0–1)
+    vol = Math.min(0.6, (vol || 0.16) * (SETTINGS.chimeVolume || 1));   // 🔧 default volume (0–1), scaled by Chime volume
     const t = this.ctx.currentTime + when;
     const osc  = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
@@ -1702,6 +1961,63 @@ function paintNudgeToggles(){
   });
 }
 
+/* vibration, if the device has it and Look & feel allows it */
+function haptic(pattern){
+  if(!SETTINGS.hapticsOn) return;
+  try{ if(navigator.vibrate) navigator.vibrate(pattern); }catch(e){}
+}
+
+/* ── LOOK & FEEL — applied instantly, saved into the profile ── */
+function applyLook(){
+  const root = document.documentElement;
+  let theme = SETTINGS.theme;
+  if(theme === "auto"){
+    let light = false;
+    try{ light = window.matchMedia("(prefers-color-scheme: light)").matches; }catch(e){}
+    theme = light ? "light" : "dark";
+  }
+  root.dataset.theme = theme;
+  root.style.fontSize = ({ normal:"100%", large:"112.5%", xl:"125%" })[SETTINGS.textSize] || "100%";
+  root.classList.toggle("calm", !!SETTINGS.calmMotion);
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if(meta){ meta.setAttribute("content", theme === "light" ? "#f6f1e7" : "#211d2b"); }
+}
+try{
+  window.matchMedia("(prefers-color-scheme: light)")
+    .addEventListener("change", () => { if(SETTINGS.theme === "auto"){ applyLook(); } });
+}catch(e){}
+
+function paintLookChips(){
+  document.querySelectorAll("[data-pref]").forEach(box => {
+    const pref = box.dataset.pref;
+    box.querySelectorAll("button").forEach(b => {
+      b.classList.toggle("selected", JSON.stringify(SETTINGS[pref]) === JSON.stringify(JSON.parse(b.dataset.v)));
+    });
+  });
+}
+
+function setLook(pref, value){
+  SETTINGS[pref] = value;
+  const prof = store.get("profile", {});
+  prof[pref] = value;
+  store.set("profile", prof);
+  applyLook();
+  paintLookChips();
+  /* little previews so you can feel the change */
+  if(pref === "chimeVolume"){ sound.ready(); sound.play("half"); }
+  if(pref === "hapticsOn" && value){ haptic(40); }
+  if(pref === "clockFormat"){ refreshDailyUI(); }
+}
+
+function wireLookChips(){
+  document.querySelectorAll("[data-pref]").forEach(box => {
+    box.querySelectorAll("button").forEach(b => {
+      b.addEventListener("click", () => setLook(box.dataset.pref, JSON.parse(b.dataset.v)));
+    });
+  });
+  paintLookChips();
+}
+
 /* one slow pulse of color over the whole screen */
 let washTimer = null;
 function flashScreen(color){
@@ -1759,16 +2075,19 @@ let draft = null;
 let draftMinutes = 15;         // 🔧 default window for new run tasks
 
 /* ── 3f. TABS & NAVIGATION ─────────────────────── */
+/* five tabs; the Timer opens from Now, Wins live in Today */
+const TAB_FOR = { timer: "now", wins: "daily" };
 function switchTab(name){
+  if(name === "wins"){ name = "daily"; }
   document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
   document.getElementById("view-" + name).classList.add("active");
   document.querySelectorAll(".tabbar button").forEach(b => b.classList.remove("active"));
-  document.getElementById("tab-" + name).classList.add("active");
+  document.getElementById("tab-" + (TAB_FOR[name] || name)).classList.add("active");
   window.scrollTo(0, 0);
-  if(name === "wins"){ renderWinsTab(); }
   if(name === "you"){ openSettings(); }
   if(name === "routines"){ openRoutinesTab(); }
   if(name === "list"){ openListTab(); }
+  if(name === "daily"){ openDailyTab(); }
 }
 
 function goTo(id){
@@ -1832,7 +2151,7 @@ function createTimer(ui){
     nudgeAudio(name, name, SETTINGS.nudgeWords[name]);
     flashScreen(SETTINGS.nudgeFlash[name]);
     const buzz = { half: [60, 70, 60] };
-    try{ if(navigator.vibrate) navigator.vibrate(buzz[name] || 40); }catch(e){}
+    haptic(buzz[name] || 40);
     ui.face.classList.add("nudged");
     clearTimeout(flashTimer);
     flashTimer = setTimeout(() => ui.face.classList.remove("nudged"), 700);
@@ -1843,7 +2162,7 @@ function createTimer(ui){
     ui.note.textContent = s;
     nudgeAudio("countdown", s <= 3 ? "tickFinal" : "tick", String(s));
     if(s <= 3){
-      try{ if(navigator.vibrate) navigator.vibrate(30); }catch(e){}
+      haptic(30);
     }
   }
 
@@ -1888,12 +2207,12 @@ function createTimer(ui){
           ui.note.textContent = "Ready when you are.";
           nudgeAudio("breakend", "ready", "Break's over.");
           flashScreen(SETTINGS.nudgeFlash.breakend);
-          try{ if(navigator.vibrate) navigator.vibrate(40); }catch(e){}
+          haptic(40);
         }else{
           ui.note.textContent = SETTINGS.nudgeWords.end;
           nudgeAudio("end", "end", SETTINGS.nudgeWords.end);
           flashScreen(SETTINGS.nudgeFlash.end);
-          try{ if(navigator.vibrate) navigator.vibrate([180, 90, 180]); }catch(e){}
+          haptic([180, 90, 180]);
         }
         if(onFinish) onFinish();
         return;
@@ -1906,7 +2225,7 @@ function createTimer(ui){
       ui.face.classList.add("overtime");
       nudgeAudio("end", "end", SETTINGS.nudgeWords.end);
       flashScreen(SETTINGS.nudgeFlash.end);
-      try{ if(navigator.vibrate) navigator.vibrate([180, 90, 180]); }catch(e){}
+      haptic([180, 90, 180]);
       if(onFinish) onFinish();   /* run's "time's up, still counts" line */
     }
 
@@ -1919,7 +2238,7 @@ function createTimer(ui){
       if(mark > lastOverNudge){
         lastOverNudge = mark;
         nudgeAudio("end", "minute", "Still going. Add time or tap done.");
-        try{ if(navigator.vibrate) navigator.vibrate(40); }catch(e){}
+        haptic(40);
       }
     }
   }
@@ -3441,6 +3760,424 @@ function toggleFocusEasy(){
   paintFocusSteps();
 }
 
+/* ── 3n¾. DAILY — the basics, no timer ──────────
+   Checks are stored per day as timestamps, so every
+   check shows WHEN it happened. Reminders only fire
+   while Alongside is open (the honest limit of a web
+   page). Each "remind at" fires once per day; water
+   nudges at most every `every` hours. */
+
+function dailyKey(d){
+  d = d || new Date();
+  return "daily-" + d.getFullYear() + "-" + (d.getMonth()+1) + "-" + d.getDate();
+}
+function loadDailyItems(){
+  const saved = store.get("daily-items", null);
+  return Array.isArray(saved) ? saved : SETTINGS.dailyChecks.map(x => Object.assign({}, x));
+}
+function saveDailyItems(items){ store.set("daily-items", items); refreshDailyUI(); }
+function loadDay(d){
+  const r = store.get(dailyKey(d), null) || {};
+  r.checks = r.checks || {}; r.counts = r.counts || {}; r.reminded = r.reminded || {};
+  return r;
+}
+function saveDay(r){ store.set(dailyKey(), r); }
+
+function atToday(hhmm){
+  const parts = String(hhmm).split(":").map(Number);
+  const d = new Date(); d.setHours(parts[0] || 0, parts[1] || 0, 0, 0);
+  return d.getTime();
+}
+function fmtAt(hhmm){ return clockTime(new Date(atToday(hhmm))); }
+function dailyDone(it, day){
+  return it.type === "count"
+    ? (day.counts[it.id] || []).length >= (it.goal || 1)
+    : !!day.checks[it.id];
+}
+function dailyOverdue(it, day){
+  return it.type !== "count" && !!it.at && !day.checks[it.id] && Date.now() >= atToday(it.at);
+}
+/* how many days since this was last done (1 = yesterday), up to 30 back */
+function dailyDaysSince(it){
+  for(let i = 1; i <= 30; i++){
+    const d = new Date(); d.setDate(d.getDate() - i);
+    const r = store.get(dailyKey(d), null);
+    if(!r) continue;
+    const hit = it.type === "count"
+      ? (r.counts && r.counts[it.id] && r.counts[it.id].length)
+      : (r.checks && r.checks[it.id]);
+    if(hit) return i;
+  }
+  return null;
+}
+
+let dailyEditing = false;
+let dailyNewType = "check";
+let dailyPendingDelete = null;
+
+function openDailyTab(){
+  dailyPendingDelete = null;
+  refreshDailyUI();
+  renderWinsTab();
+}
+
+function toggleDailyCheck(id){
+  const day = loadDay();
+  if(day.checks[id]){ delete day.checks[id]; }
+  else{
+    day.checks[id] = Date.now();
+    sound.ready(); sound.play("win");
+    haptic(25);
+  }
+  saveDay(day);
+  refreshDailyUI();
+}
+
+function dailyCount(id, delta){
+  const it = loadDailyItems().find(x => x.id === id);
+  if(!it) return;
+  const day = loadDay();
+  const logs = day.counts[id] || [];
+  if(delta > 0){
+    logs.push(Date.now());
+    sound.ready();
+    if(logs.length === (it.goal || 1)){
+      sound.play("win");
+      document.getElementById("daily-note").textContent =
+        it.label + ": goal reached. Nice.";
+    }else{
+      sound.play("tick");
+    }
+  }else if(logs.length){
+    logs.pop();
+  }
+  day.counts[id] = logs;
+  saveDay(day);
+  refreshDailyUI();
+}
+
+/* a finished task elsewhere with the same name checks it off here too */
+function autoCheckDaily(label){
+  const base = String(label).replace(/ \(smaller version\)$/, "").trim().toLowerCase();
+  const it = loadDailyItems().find(x => x.type !== "count" && x.label.trim().toLowerCase() === base);
+  if(!it) return;
+  const day = loadDay();
+  if(day.checks[it.id]) return;
+  day.checks[it.id] = Date.now();
+  saveDay(day);
+  refreshDailyUI();
+}
+
+function renderDailyItems(){
+  const box = document.getElementById("daily-items");
+  box.innerHTML = "";
+  const items = loadDailyItems();
+  const day = loadDay();
+
+  if(items.length === 0){
+    const p = document.createElement("p");
+    p.className = "build-note";
+    p.textContent = "Nothing on your Daily list. Tap ✎ Edit the list to add some.";
+    box.appendChild(p);
+    return;
+  }
+
+  items.forEach((it, i) => {
+    if(dailyEditing){ box.appendChild(dailyEditRow(it, i, items)); return; }
+
+    if(it.type === "count"){
+      const logs = day.counts[it.id] || [];
+      const goal = it.goal || 1;
+      const row = document.createElement("div");
+      row.className = "daily-row" + (logs.length >= goal ? " done" : "");
+
+      const ico = document.createElement("span"); ico.className = "di"; ico.textContent = it.icon || "•";
+      const mid = document.createElement("span"); mid.className = "dmid";
+      const lab = document.createElement("span"); lab.className = "dl"; lab.textContent = it.label;
+      const sub = document.createElement("span"); sub.className = "dsub";
+      sub.textContent = logs.length
+        ? ("last " + clockTime(new Date(logs[logs.length - 1])))
+        : ("none yet" + (it.unit ? " · " + it.unit : ""));
+      const bar = document.createElement("span"); bar.className = "minibar";
+      const fill = document.createElement("i");
+      fill.style.width = Math.min(100, Math.round(logs.length / goal * 100)) + "%";
+      bar.appendChild(fill);
+      mid.appendChild(lab); mid.appendChild(sub); mid.appendChild(bar);
+
+      const meta = document.createElement("span");
+      meta.className = "dm" + (logs.length >= goal ? " ok" : "");
+      meta.textContent = logs.length + " / " + goal;
+      meta.style.fontSize = "1rem";
+
+      const minus = document.createElement("button");
+      minus.type = "button"; minus.className = "cbtn"; minus.textContent = "−";
+      minus.disabled = logs.length === 0;
+      minus.setAttribute("aria-label", "One less " + it.label);
+      minus.onclick = () => dailyCount(it.id, -1);
+      const plus = document.createElement("button");
+      plus.type = "button"; plus.className = "cbtn"; plus.textContent = "+1";
+      plus.setAttribute("aria-label", "One more " + it.label);
+      plus.onclick = () => dailyCount(it.id, 1);
+
+      row.appendChild(ico); row.appendChild(mid); row.appendChild(meta);
+      row.appendChild(minus); row.appendChild(plus);
+      box.appendChild(row);
+      return;
+    }
+
+    /* a once-a-day check: the whole row is the button */
+    const ts = day.checks[it.id];
+    const due = dailyOverdue(it, day);
+    const row = document.createElement("button");
+    row.type = "button";
+    row.className = "daily-row" + (ts ? " done" : "") + (due ? " due" : "");
+    row.setAttribute("aria-pressed", ts ? "true" : "false");
+    row.onclick = () => toggleDailyCheck(it.id);
+
+    const dk = document.createElement("span"); dk.className = "dk"; dk.textContent = ts ? "✓" : "";
+    const ico = document.createElement("span"); ico.className = "di"; ico.textContent = it.icon || "•";
+    const mid = document.createElement("span"); mid.className = "dmid";
+    const lab = document.createElement("span"); lab.className = "dl"; lab.textContent = it.label;
+    mid.appendChild(lab);
+
+    const meta = document.createElement("span");
+    meta.className = "dm";
+    if(ts){
+      meta.classList.add("ok");
+      meta.textContent = "✓ " + clockTime(new Date(ts));
+    }else if(due){
+      meta.classList.add("due");
+      meta.textContent = "⚠ due " + fmtAt(it.at);
+    }else if(it.at){
+      meta.textContent = "by " + fmtAt(it.at);
+    }else{
+      const since = dailyDaysSince(it);
+      if(since !== null && since >= 2){ meta.textContent = "last: " + since + " days ago"; }
+    }
+
+    row.appendChild(dk); row.appendChild(ico); row.appendChild(mid); row.appendChild(meta);
+    box.appendChild(row);
+  });
+}
+
+/* edit mode: icon, name, reminder, goal, reorder, remove */
+function dailyEditRow(it, i, items){
+  const save = () => saveDailyItems(items);
+  const row = document.createElement("div");
+  row.className = "build-row daily-edit";
+
+  const arrows = makeMoveArrows(i, items.length, (from, to) => {
+    arrayMove(items, from, to); save();
+  });
+
+  const ico = document.createElement("input");
+  ico.type = "text"; ico.className = "d-ico"; ico.value = it.icon || "";
+  ico.maxLength = 4; ico.setAttribute("aria-label", "Icon for " + it.label);
+  ico.onchange = () => { it.icon = ico.value.trim() || "•"; save(); };
+
+  const grow = document.createElement("span"); grow.className = "grow";
+  const name = document.createElement("input");
+  name.type = "text"; name.value = it.label;
+  name.setAttribute("aria-label", "Name");
+  name.onchange = () => { const v = name.value.trim(); if(v){ it.label = v; } save(); };
+  grow.appendChild(name);
+
+  const x = document.createElement("button");
+  x.type = "button";
+  x.textContent = (dailyPendingDelete === it.id) ? "Sure?" : "✕";
+  x.setAttribute("aria-label", "Remove " + it.label);
+  x.onclick = () => {
+    if(dailyPendingDelete === it.id){
+      dailyPendingDelete = null;
+      items.splice(i, 1); save();
+    }else{
+      dailyPendingDelete = it.id; refreshDailyUI();
+    }
+  };
+
+  const opts = document.createElement("div"); opts.className = "d-opts";
+  if(it.type === "count"){
+    const gl = document.createElement("label"); gl.textContent = "Goal";
+    const goal = document.createElement("input");
+    goal.type = "number"; goal.min = 1; goal.max = 30; goal.step = 1; goal.value = it.goal || 1;
+    goal.style.width = "4.2rem";
+    goal.setAttribute("aria-label", "Daily goal for " + it.label);
+    goal.onchange = () => { it.goal = Math.round(clampMinutes(goal.value, 1, 30, it.goal || 1)); save(); };
+    const el = document.createElement("label"); el.textContent = "· Nudge every";
+    const every = document.createElement("select");
+    every.setAttribute("aria-label", "Nudge frequency for " + it.label);
+    [[0, "never"], [1, "1 hour"], [1.5, "1½ hours"], [2, "2 hours"], [3, "3 hours"]].forEach(([v, t]) => {
+      const o = document.createElement("option"); o.value = v; o.textContent = t;
+      if((it.every || 0) === v){ o.selected = true; }
+      every.appendChild(o);
+    });
+    every.onchange = () => { it.every = parseFloat(every.value) || 0; save(); };
+    opts.appendChild(gl); opts.appendChild(goal); opts.appendChild(el); opts.appendChild(every);
+  }else{
+    const tl = document.createElement("label"); tl.textContent = "Remind me at";
+    const at = document.createElement("input");
+    at.type = "time"; at.value = it.at || "";
+    at.setAttribute("aria-label", "Reminder time for " + it.label);
+    at.onchange = () => { if(at.value){ it.at = at.value; } else { delete it.at; } save(); };
+    const clr = document.createElement("button");
+    clr.type = "button"; clr.textContent = "No reminder";
+    clr.style.cssText = "width:auto;min-height:36px;margin:0;padding:.2rem .7rem;font-size:.82rem;border-radius:999px;";
+    clr.onclick = () => { delete it.at; save(); };
+    opts.appendChild(tl); opts.appendChild(at);
+    if(it.at){ opts.appendChild(clr); }
+  }
+
+  row.appendChild(arrows); row.appendChild(ico); row.appendChild(grow); row.appendChild(x);
+  row.appendChild(opts);
+  return row;
+}
+
+function toggleDailyEdit(){
+  dailyEditing = !dailyEditing;
+  dailyPendingDelete = null;
+  document.getElementById("daily-editor").style.display = dailyEditing ? "block" : "none";
+  document.getElementById("daily-edit-btn").textContent = dailyEditing ? "✓ Done editing" : "✎ Edit the list";
+  document.getElementById("daily-note").textContent = dailyEditing
+    ? "▲▼ to reorder · tap a name or icon to change it · ✕ twice to remove."
+    : "";
+  refreshDailyUI();
+}
+
+function pickDailyType(t){
+  dailyNewType = t;
+  document.querySelectorAll("#daily-new-type button").forEach(b => {
+    b.classList.toggle("selected", b.dataset.t === t);
+  });
+}
+
+function addDailyItem(){
+  const input = document.getElementById("daily-new");
+  const label = input.value.trim();
+  if(!label){
+    input.placeholder = "Name it, then ＋ Add →";
+    input.focus();
+    return;
+  }
+  const items = loadDailyItems();
+  const it = { id: "d-" + Date.now(), icon: "•", label: label, type: dailyNewType };
+  if(dailyNewType === "count"){ it.goal = 4; it.every = 0; }
+  items.push(it);
+  input.value = "";
+  saveDailyItems(items);
+}
+
+function resetDailyItems(){
+  store.remove("daily-items");
+  refreshDailyUI();
+  document.getElementById("daily-note").textContent = "The starter list is back. Your checks today are kept.";
+}
+
+/* badge on the tab + line on the Now screen + the tab itself */
+function refreshDailyUI(){
+  const items = loadDailyItems();
+  const day = loadDay();
+  const done = items.filter(it => dailyDone(it, day)).length;
+  const overdue = items.filter(it => dailyOverdue(it, day));
+
+  const badge = document.getElementById("daily-badge");
+  badge.style.display = overdue.length ? "block" : "none";
+  badge.textContent = String(overdue.length);
+
+  const banner = document.getElementById("welcome-daily-banner");
+  if(items.length){
+    banner.style.display = "block";
+    banner.classList.toggle("overdue", overdue.length > 0);
+    banner.textContent = "";
+    banner.appendChild(document.createTextNode(overdue.length
+      ? ("⏰ Not checked yet: " + overdue.map(it => it.label).join(", "))
+      : (done === items.length ? ("☑️ All " + items.length + " daily basics done") : ("☑️ " + done + " of " + items.length + " daily basics today"))));
+    const sub = document.createElement("span");
+    sub.className = "b-sub";
+    sub.textContent = overdue.length
+      ? (done + " of " + items.length + " basics today · tap to check off")
+      : "Meds, water, meals and the rest · tap to check off in Today";
+    banner.appendChild(sub);
+  }else{
+    banner.style.display = "none";
+  }
+
+  if(document.getElementById("view-daily").classList.contains("active")){
+    document.getElementById("daily-count").textContent = done + " of " + items.length;
+    document.getElementById("daily-fill").style.width =
+      (items.length ? Math.round(done / items.length * 100) : 0) + "%";
+    renderDailyItems();
+  }
+}
+
+/* ── reminders: a soft note at the top, while the app is open ── */
+let dailyToastTimer = null;
+function showDailyToast(head, sub){
+  const t = document.getElementById("daily-toast");
+  t.textContent = "";
+  t.appendChild(document.createTextNode(head));
+  const s2 = document.createElement("span"); s2.className = "t-sub"; s2.textContent = sub;
+  t.appendChild(s2);
+  t.style.display = "block";
+  clearTimeout(dailyToastTimer);
+  dailyToastTimer = setTimeout(() => { t.style.display = "none"; }, 12000);
+}
+function dailyToastTap(){
+  document.getElementById("daily-toast").style.display = "none";
+  switchTab("daily");
+}
+
+function dailyTick(){
+  if(needsWelcome()){ return; }
+  const items = loadDailyItems();
+  const day = loadDay();
+  const now = Date.now();
+  const hour = new Date().getHours();
+  const due = [];
+  let spoken = "";
+
+  items.forEach(it => {
+    if(it.type !== "count" && it.at && !day.checks[it.id] && !day.reminded[it.id] && now >= atToday(it.at)){
+      day.reminded[it.id] = true;
+      due.push(it);
+    }
+    if(it.type === "count" && it.every > 0 && hour >= 8 && hour < 21){
+      const logs = day.counts[it.id] || [];
+      if(logs.length >= (it.goal || 1)) return;
+      const gap = it.every * 3600000;
+      const since = logs.length ? logs[logs.length - 1] : atToday("08:00");
+      const lastNudge = typeof day.reminded[it.id] === "number" ? day.reminded[it.id] : 0;
+      if(now - since >= gap && now - lastNudge >= gap){
+        day.reminded[it.id] = now;
+        due.push(it);
+      }
+    }
+  });
+
+  if(due.length){
+    saveDay(day);
+    const counts = due.filter(it => it.type === "count");
+    const checks = due.filter(it => it.type !== "count");
+    let head, sub;
+    if(checks.length){
+      head = "⏰ " + checks.map(it => (it.icon ? it.icon + " " : "") + it.label).join(", ") +
+             (checks.length === 1 ? " — not checked yet" : " — not checked yet");
+      sub = counts.length ? ("And some " + counts[0].label.toLowerCase() + " would be good. Tap to check off.") : "Tap to check it off when it's done.";
+      spoken = "Reminder: " + checks.map(it => it.label).join(", ") + ".";
+    }else{
+      const it = counts[0];
+      const n = (day.counts[it.id] || []).length;
+      head = (it.icon ? it.icon + " " : "") + "Time for some " + it.label.toLowerCase() + ".";
+      sub = n + " of " + (it.goal || 1) + (it.unit ? " " + it.unit : "") + " so far today. Tap +1 when you've had it.";
+      spoken = "Time for some " + it.label.toLowerCase() + ".";
+    }
+    showDailyToast(head, sub);
+    nudgeAudio("daily", "minute", spoken);
+    flashScreen(SETTINGS.nudgeFlash.minute);
+    haptic([40, 60, 40]);
+  }
+  refreshDailyUI();
+}
+
 /* ── 3o. WINS ───────────────────────────────────── */
 function addWin(label, startDate, endDate){
   const key = todayKey();
@@ -3451,6 +4188,7 @@ function addWin(label, startDate, endDate){
     end:   clockTime(endDate)
   });
   store.set(key, wins);
+  autoCheckDaily(label);
 }
 
 function renderWinList(listEl){
@@ -3619,6 +4357,7 @@ let settingsRest = true;
 let settingsPullScope = "both";
 
 function openSettings(){
+  paintLookChips();
   document.getElementById("set-name").value = SETTINGS.name;
   SETTINGS.affirmations.forEach((line, i) => {
     document.getElementById("set-aff-" + (i + 1)).value = line;
@@ -3788,7 +4527,7 @@ function saveSettings(){
     high: document.getElementById("set-energy-high").value.trim() || SETTINGS.energyLabels.high
   };
 
-  store.set("profile", {
+  store.set("profile", Object.assign(store.get("profile", {}), {
     name, affirmations, quickPicks,
     flashOn: settingsFlash,
     wakeLockOn: settingsWake,
@@ -3798,7 +4537,7 @@ function saveSettings(){
     energyLabels: energyLabels,
     voiceName: voiceName,
     channels: Object.assign({}, settingsChannels)
-  });
+  }));
 
   SETTINGS.name = name;
   SETTINGS.affirmations = affirmations;
@@ -3828,6 +4567,7 @@ function resetSettings(){
   store.remove("routines-seeded");
   store.remove("list");
   store.remove("list-seeded");
+  store.remove("daily-items");   /* the Daily list goes back to the starter set */
   /* simplest honest reset: reload the file with its defaults */
   location.reload();
 }
@@ -3846,7 +4586,8 @@ function buildSetupBundle(){
     profile: store.get("profile", {}),
     routines: store.get("routines", []),
     list: store.get("list", []),
-    nudgesOn: store.get("nudges-on", true)
+    nudgesOn: store.get("nudges-on", true),
+    dailyItems: store.get("daily-items", null)
   };
 }
 
@@ -3934,6 +4675,7 @@ function importSetup(){
   if(Array.isArray(bundle.routines)){ store.set("routines", bundle.routines); }
   if(Array.isArray(bundle.list)){ store.set("list", bundle.list); }
   if(typeof bundle.nudgesOn === "boolean"){ store.set("nudges-on", bundle.nudgesOn); }
+  if(Array.isArray(bundle.dailyItems)){ store.set("daily-items", bundle.dailyItems); }
   /* an imported setup is intentional — don't seed starters over it */
   store.set("routines-seeded", true);
   store.set("list-seeded", true);
@@ -4129,6 +4871,7 @@ function finishWelcome(){
 function boot(){
   store.init();
   loadProfile();                       // the You tab's saves win
+  applyLook();                         // theme, text size, motion
   seedStarterRoutines();               // three gentle examples on a fresh device
   seedStarterListItems();              // a "try this" checklist on a fresh device
   sound.enabled = store.get("nudges-on", true);
@@ -4162,6 +4905,9 @@ function boot(){
   renderChips();
   renderLines("affirmation-lines", SETTINGS.affirmations);
   refreshListUI();
+  refreshDailyUI();
+  setTimeout(dailyTick, 1500);          /* catch anything already due */
+  setInterval(dailyTick, 30000);        /* then check twice a minute */
   renderDurationChips("durations",
     () => chosenMinutes, (m) => { chosenMinutes = m; }, true);
   renderDurationChips("build-durations",
@@ -4171,8 +4917,11 @@ function boot(){
   renderDurationChips("solo-durations",
     () => soloMinutes, (m) => { soloMinutes = m; }, false);
 
+  wireLookChips();
+
   /* the gate goes up last, once everything behind it is ready */
   if(needsWelcome()){ showWelcome(); }
+  else if(SETTINGS.openTo === "daily"){ switchTab("daily"); }
 }
 
 boot();
