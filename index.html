@@ -1,12 +1,25 @@
 <!DOCTYPE html>
 <!-- ═══════════════════════════════════════════════════════════════════
-     ALONGSIDE v0.28  ·  One Represents One
+     ALONGSIDE v0.29  ·  One Represents One
      ───────────────────────────────────────────────────────────────────
      Built by Soren Petersen (founder) with Claude (build partner).
 
      WHAT THIS IS
      One file. One whole app. No internet needed, no installs, nothing
      to sign up for. Open it in any browser and it runs.
+
+     NEW IN v0.29 — BROWN NOISE
+     · A 🟤 Noise button floats above the tabs on every screen. One
+       tap starts a deep, steady brown noise rumble; one tap stops it.
+       It keeps going while you switch tabs, run timers, or check
+       things off.
+     · Made right here in the file (like the chimes): no sound
+       files, no streaming, nothing to download. It loops smoothly.
+     · ⚙️ You → Voice & sounds: Soft / Medium / Fuller volume, a
+       "Try it" button, and an option to hide the floating button.
+     · HONEST NOTE: phones may pause it when the screen locks,
+       depending on the phone and browser. The phone-app version of
+       Alongside will play it with the screen off.
 
      NEW IN v0.28 — FIVE TABS + LOOK & FEEL (from tester feedback)
      · FIVE TABS: Now · Today · List · Routines · You.
@@ -402,7 +415,7 @@ body{
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding-bottom: 96px;       /* room for the tab bar */
+  padding-bottom: 150px;      /* room for the tab bar and the noise button */
 }
 
 main{
@@ -788,6 +801,33 @@ button.daily-row{ margin-bottom:.5rem; }
 }
 #daily-toast .t-sub{ display:block; color:var(--faded); font-weight:500; font-size:.85rem; margin-top:2px; }
 
+/* ── 1i⅞. Brown noise button ─────────────────── */
+#noise-btn{
+  position: fixed;
+  right: max(.8rem, env(safe-area-inset-right));
+  bottom: calc(76px + env(safe-area-inset-bottom));
+  z-index: 50;
+  width: auto; min-height: 44px; margin: 0;
+  padding: .4rem .95rem;
+  border-radius: 999px;
+  border: 1px solid var(--edge);
+  background: var(--adobe);
+  color: var(--faded);
+  font-size: .88rem; font-weight: 700;
+  text-align: center;
+  box-shadow: 0 4px 14px rgba(0,0,0,.22);
+}
+#noise-btn.on{
+  color: var(--bone);
+  border-color: var(--sage);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--sage) 35%, transparent), 0 4px 14px rgba(0,0,0,.22);
+  animation: noisebreathe 3.2s ease-in-out infinite;
+}
+@keyframes noisebreathe{
+  0%,100%{ box-shadow: 0 0 0 2px color-mix(in srgb, var(--sage) 30%, transparent), 0 4px 14px rgba(0,0,0,.22); }
+  50%    { box-shadow: 0 0 0 6px color-mix(in srgb, var(--sage) 18%, transparent), 0 4px 14px rgba(0,0,0,.22); }
+}
+
 /* ── 1j. Wins ─────────────────────────────────── */
 ul.wins{ list-style:none; margin:1rem 0 1.6rem; }
 ul.wins li{
@@ -837,6 +877,8 @@ footer{
 <body>
 <div id="screenwash" aria-hidden="true"></div>
 <button id="daily-toast" style="display:none;" onclick="dailyToastTap()" aria-live="polite"></button>
+<button id="noise-btn" type="button" onclick="noise.toggle()" aria-pressed="false"
+        aria-label="Brown noise" title="Brown noise">🟤 Noise</button>
 
 <!-- ╔══════════════ FIRST-RUN WELCOME ══════════╗
      Shown only until a name exists on this device.
@@ -1424,6 +1466,21 @@ footer{
   </div>
 
   <p class="set-group">Voice &amp; sounds</p>
+
+  <p class="set-label">Brown noise — a deep, steady rumble</p>
+  <button id="noise-try" onclick="noise.toggle()">▶ Try brown noise</button>
+  <div class="chips" data-pref="noiseVolume">
+    <button type="button" data-v='"soft"'>Soft</button>
+    <button type="button" data-v='"medium"'>Medium</button>
+    <button type="button" data-v='"full"'>Fuller</button>
+  </div>
+  <div class="chips" data-pref="noiseButton">
+    <button type="button" data-v='true'>Show the 🟤 Noise button</button>
+    <button type="button" data-v='false'>Hide it</button>
+  </div>
+  <p class="sub" style="margin-top:-.6rem; font-size:.88rem;">
+    Keep it at a comfortable volume. These change right away and save themselves.</p>
+
   <div id="voice-block">
     <p class="set-label">Nudge voice (from this device's installed voices)</p>
     <select id="set-voice" aria-label="Choose a voice"></select>
@@ -1491,7 +1548,7 @@ footer{
     <span class="t-ico">⚙️</span><span class="t-lab">You</span></button>
 </nav>
 
-<footer>Alongside v0.28 · One Represents One</footer>
+<footer>Alongside v0.29 · One Represents One</footer>
 
 <script>
 /* ════════════════════════════════════════════════
@@ -1576,6 +1633,8 @@ const SETTINGS = {
   chimeVolume: 1,           // 0.55 soft · 1 normal · 1.7 louder
   hapticsOn: true,          // vibration on nudges and checks
   openTo: "now",            // "now" | "daily" (the Today tab)
+  noiseVolume: "medium",    // 🔧 brown noise: "soft" | "medium" | "full"
+  noiseButton: true,        // 🔧 show the floating 🟤 Noise button
 
   flashOn: true,            // 🔧 screen wash on nudges
   voiceName: null,          // 🔧 null = the device's default voice
@@ -1802,6 +1861,8 @@ function loadProfile(){
   if(typeof saved.chimeVolume === "number" && saved.chimeVolume > 0){ SETTINGS.chimeVolume = saved.chimeVolume; }
   if(typeof saved.hapticsOn === "boolean"){ SETTINGS.hapticsOn = saved.hapticsOn; }
   if(["now","daily"].includes(saved.openTo)){ SETTINGS.openTo = saved.openTo; }
+  if(["soft","medium","full"].includes(saved.noiseVolume)){ SETTINGS.noiseVolume = saved.noiseVolume; }
+  if(typeof saved.noiseButton === "boolean"){ SETTINGS.noiseButton = saved.noiseButton; }
   if(saved.channels){
     Object.keys(SETTINGS.nudgeChannel).forEach(k => {
       if(["chime","voice","off"].includes(saved.channels[k])){
@@ -1979,6 +2040,8 @@ function applyLook(){
   root.dataset.theme = theme;
   root.style.fontSize = ({ normal:"100%", large:"112.5%", xl:"125%" })[SETTINGS.textSize] || "100%";
   root.classList.toggle("calm", !!SETTINGS.calmMotion);
+  const nb = document.getElementById("noise-btn");
+  if(nb){ nb.style.display = SETTINGS.noiseButton ? "block" : "none"; }
   const meta = document.querySelector('meta[name="theme-color"]');
   if(meta){ meta.setAttribute("content", theme === "light" ? "#f6f1e7" : "#211d2b"); }
 }
@@ -2007,6 +2070,7 @@ function setLook(pref, value){
   if(pref === "chimeVolume"){ sound.ready(); sound.play("half"); }
   if(pref === "hapticsOn" && value){ haptic(40); }
   if(pref === "clockFormat"){ refreshDailyUI(); }
+  if(pref === "noiseVolume" && noise.on){ noise.restart(); }
 }
 
 function wireLookChips(){
@@ -2017,6 +2081,106 @@ function wireLookChips(){
   });
   paintLookChips();
 }
+
+/* ── BROWN NOISE ────────────────────────────────
+   A deep, steady rumble, made right here like the chimes.
+   How: a "random walk" (each sample takes a tiny random
+   step from the last), which piles the sound into the low
+   end. 30 seconds of it is rendered once into a WAV and
+   looped by a plain audio element, which phones treat as
+   media (lock-screen controls on many of them).
+   The loop joins smoothly: the walk is tilted so its last
+   sample lands exactly where its first one started.
+   🔧 Volume levels live in NOISE_LEVELS. */
+const NOISE_LEVELS = { soft: 0.16, medium: 0.28, full: 0.45 };
+
+const noise = {
+  on: false,
+  audio: null,
+  url: null,
+  builtFor: null,
+
+  render(level){
+    const rate = 22050, secs = 30, n = rate * secs;
+    const d = new Float32Array(n);
+    let last = 0;
+    for(let i = 0; i < n; i++){
+      const white = Math.random() * 2 - 1;
+      last = (last + 0.02 * white) / 1.02;
+      d[i] = last;
+    }
+    /* tilt the walk so the end meets the start: no click at the loop */
+    const a = d[0], b = d[n - 1];
+    let mean = 0;
+    for(let i = 0; i < n; i++){ d[i] -= a + (b - a) * i / (n - 1); mean += d[i]; }
+    mean /= n;
+    let peak = 0;
+    for(let i = 0; i < n; i++){ d[i] -= mean; peak = Math.max(peak, Math.abs(d[i])); }
+    const gain = (NOISE_LEVELS[level] || NOISE_LEVELS.medium) / (peak || 1);
+
+    /* 16-bit mono WAV */
+    const buf = new ArrayBuffer(44 + n * 2);
+    const v = new DataView(buf);
+    const str = (o, t) => { for(let i = 0; i < t.length; i++){ v.setUint8(o + i, t.charCodeAt(i)); } };
+    str(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); str(8, "WAVE");
+    str(12, "fmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+    str(36, "data"); v.setUint32(40, n * 2, true);
+    for(let i = 0; i < n; i++){
+      const x = Math.max(-1, Math.min(1, d[i] * gain));
+      v.setInt16(44 + i * 2, Math.round(x * 32767), true);
+    }
+    return URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
+  },
+
+  start(){
+    const level = SETTINGS.noiseVolume;
+    if(!this.url || this.builtFor !== level){
+      if(this.url){ try{ URL.revokeObjectURL(this.url); }catch(e){} }
+      this.url = this.render(level);
+      this.builtFor = level;
+      this.audio = null;
+    }
+    if(!this.audio){
+      this.audio = new Audio(this.url);
+      this.audio.loop = true;
+      this.audio.preload = "auto";
+    }
+    try{
+      const p = this.audio.play();
+      if(p && p.catch){ p.catch(() => { this.on = false; this.paint(); }); }
+    }catch(e){}
+    try{
+      if("mediaSession" in navigator && window.MediaMetadata){
+        navigator.mediaSession.metadata = new MediaMetadata({ title: "Brown noise", artist: "Alongside" });
+      }
+    }catch(e){}
+    this.on = true;
+    this.paint();
+  },
+
+  stop(){
+    if(this.audio){ try{ this.audio.pause(); }catch(e){} }
+    this.on = false;
+    this.paint();
+  },
+
+  toggle(){ this.on ? this.stop() : this.start(); },
+
+  /* new volume while it's playing: rebuild and carry on */
+  restart(){ this.stop(); this.start(); },
+
+  paint(){
+    const b = document.getElementById("noise-btn");
+    if(b){
+      b.classList.toggle("on", this.on);
+      b.setAttribute("aria-pressed", this.on ? "true" : "false");
+      b.textContent = this.on ? "🟤 Noise on" : "🟤 Noise";
+    }
+    const t = document.getElementById("noise-try");
+    if(t){ t.textContent = this.on ? "■ Stop brown noise" : "▶ Try brown noise"; }
+  }
+};
 
 /* one slow pulse of color over the whole screen */
 let washTimer = null;

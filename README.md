@@ -69,6 +69,14 @@ At the top of the **⚙️ You** tab. These change right away and save themselve
 - **Vibration:** on or off.
 - **Open the app to:** the Now screen or the Today checklist.
 
+## Brown noise
+
+A **🟤 Noise** button sits just above the tabs on every screen. One tap starts a deep, steady brown noise rumble, and another tap stops it. It keeps playing while you switch tabs, run timers or check things off.
+
+- **Made by the app itself,** like the chimes. There are no sound files and nothing to stream, and it loops without a click.
+- **Volume:** Soft, Medium or Fuller, in ⚙️ You under Voice & sounds. There's also a "Try it" button, and you can hide the floating button if you'd rather not see it.
+- Keep it at a comfortable volume.
+
 ## Nudges that don't nag
 
 - **Halfway, one minute, thirty seconds, a final ten-second countdown, and time's up.** Each one can be a soft chime, a spoken voice, or off. Mix them however you like.
@@ -91,7 +99,7 @@ Open the link in your phone's browser and choose **Add to Home Screen** (Safari 
 
 ## Honest limits
 
-- Nudges and Today reminders only happen while Alongside is open. When a phone screen fully locks, mobile browsers silence web pages, so keep the screen awake (the setting is on by default).
+- Nudges and Today reminders only happen while Alongside is open. Brown noise may also pause when the screen locks, depending on your phone and browser. When a phone screen fully locks, mobile browsers silence web pages, so keep the screen awake (the setting is on by default).
 - Voice choices and the 🎙️ speak-it buttons depend on your browser. Speech input works best in Chrome; where it isn't supported, the mic buttons hide themselves.
 - Your data lives in one browser. Clearing your browser data clears Alongside, so export a backup if your routines matter to you.
 
@@ -103,7 +111,7 @@ Most things change in the **⚙️ You** tab. Deeper settings (colors, chime mel
 
 It's one HTML file with no build step and no dependencies. Open `index.html` in a browser, or host it with GitHub Pages. It works offline once loaded.
 
-The version history is at the top of `index.html`. Current version: **v0.28**.
+The version history is at the top of `index.html`. Current version: **v0.29**.
 
 ## Feedback
 
